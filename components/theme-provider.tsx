@@ -21,8 +21,8 @@ function ThemeProvider({
   return (
     <NextThemesProvider
       attribute="class"
-      defaultTheme="storm"
-      storageKey="mason-theme-v5"
+      defaultTheme="light"
+      storageKey="mason-theme-v6"
       themes={[...THEMES]}
       disableTransitionOnChange
       {...props}
