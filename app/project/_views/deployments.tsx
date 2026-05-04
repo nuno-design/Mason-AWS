@@ -111,7 +111,7 @@ export function DeploymentsTab({
  {config.label}
  </Badge>
  </div>
- <ChevronRight className="size-5 shrink-0 text-border" />
+ <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
  </button>
  )
  })}

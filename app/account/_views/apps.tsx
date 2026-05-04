@@ -111,7 +111,7 @@ export function AppsTab() {
  )}
  </div>
  <span className="text-sm text-muted-foreground">{lastDeployByApp[row.app.id] ?? "—"}</span>
- <ChevronRight className="size-5 shrink-0 text-border" />
+ <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
  </motion.button>
  )
  })}

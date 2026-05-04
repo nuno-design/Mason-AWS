@@ -189,7 +189,7 @@ export function SettingsTab({ app }: { app: DemoApp }) {
  <ChevronDown className="size-3 text-muted-foreground" />
  </Button>
  </DropdownMenuTrigger>
- <DropdownMenuContent align="end" className="w-64">
+ <DropdownMenuContent align="end" className="w-80">
  <DropdownMenuLabel className="text-xs text-muted-foreground">
  Change role
  </DropdownMenuLabel>
@@ -207,7 +207,7 @@ export function SettingsTab({ app }: { app: DemoApp }) {
  key={r.id}
  value={r.id}
  disabled={disabled}
- className="items-start gap-2 py-2"
+ className="items-start gap-2 py-2 pr-3"
  >
  <div className="flex flex-col gap-0.5">
  <span className="text-sm">{r.label}</span>

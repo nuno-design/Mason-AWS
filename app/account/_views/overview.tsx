@@ -203,7 +203,7 @@ export function OverviewTab({ onNavigate }: { onNavigate?: (tab: string) => void
  In sync
  </Badge>
  )}
- <ChevronRight className="size-5 shrink-0 text-border" />
+ <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
  </motion.button>
  )
  })}

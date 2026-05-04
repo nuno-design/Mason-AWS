@@ -1587,7 +1587,7 @@ export function ResourcesTab({
  <div className="flex min-h-0 flex-1">
  <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
  {/* Floating controls */}
- <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between p-4">
+ <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between p-3">
  <div className="pointer-events-auto">
  <DropdownMenu open={addOpen} onOpenChange={setAddOpen}>
  <DropdownMenuTrigger asChild>
@@ -1660,7 +1660,7 @@ export function ResourcesTab({
  onDeselectResource={() => setSelectedResourceId(null)}
  />
  {/* Canvas controls */}
- <div className="absolute bottom-4 left-4 flex items-center gap-2">
+ <div className="absolute bottom-3 left-3 flex items-center gap-2">
  <ButtonGroup>
  <Button
  variant="secondary"
@@ -1729,7 +1729,7 @@ export function ResourcesTab({
  <span className="text-xs text-muted-foreground">{resource.type}</span>
  </div>
  <span className="text-sm text-muted-foreground">{resource.spec}</span>
- <ChevronRight className="size-5 shrink-0 text-border" />
+ <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
  </button>
  )
  })}
@@ -1761,7 +1761,7 @@ export function ResourcesTab({
  <span className="text-xs text-muted-foreground">{resource.type}</span>
  </div>
  <span className="text-sm text-muted-foreground">{resource.spec}</span>
- <ChevronRight className="size-5 shrink-0 text-border" />
+ <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
  </button>
  )
  })}
@@ -1803,7 +1803,7 @@ export function ResourcesTab({
  const showConfigTabs = inspectorMode === "config" && cfg.tabs.length > 1
  return (
  <div className={cn("shrink-0", !showConfigTabs && "border-b border-border")}>
- <div className={cn("flex items-center justify-between px-4 pt-4", showConfigTabs ? "pb-2" : "pb-4")}>
+ <div className={cn("flex items-center justify-between px-4 pt-3", showConfigTabs ? "pb-2" : "pb-3")}>
  {inspectorMode === "detail" ? (
  <div className="flex min-w-0 flex-1 items-center gap-2">
  {(() => {

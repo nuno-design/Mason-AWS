@@ -289,22 +289,22 @@
 
 .light {
     color-scheme: light;
-    --background: oklch(0.989 0.002 264);
-    --foreground: oklch(0.255 0.020 264);
+    --background: oklch(0.969 0.002 264);
+    --foreground: oklch(0.247 0.008 264);
     --card: oklch(1.00 0 none);
     --card-foreground: oklch(0.230 0.020 264);
     --popover: oklch(1.00 0 none);
     --popover-foreground: oklch(0.230 0.020 264);
-    --primary: oklch(0.555 0.180 268);
+    --primary:  oklch(0.230 0.020 264);
     --primary-foreground: oklch(0.985 0.005 264);
     --secondary: oklch(1.00 0 none);
     --secondary-foreground: oklch(0.310 0.018 264);
-    --muted: oklch(0.969 0.002 264);
+    --muted: oklch(0.960 0.002 264);
     --muted-foreground: oklch(0.610 0.018 264);
     --accent: oklch(0.945 0.010 264);
     --accent-foreground: oklch(0.255 0.020 264);
     --destructive: oklch(0.585 0.218 27.0);
-    --border: oklch(0.95 0.002 264);
+    --border: oklch(0.932 0.002 264);
     --input: oklch(1.00 0 none);
     --ring: oklch(0.555 0.180 268);
     --chart-1: var(--primary);

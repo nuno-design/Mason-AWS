@@ -607,7 +607,7 @@ export function InfraCanvas({
   }, [hoveredResourceId, selectedResourceId, resources])
 
   // Dot grid as CSS background on the container — synced to pan/zoom mathematically
-  const dotSpacing = 24 * zoom
+  const dotSpacing = 20 * zoom
   const bgSize = `${dotSpacing}px ${dotSpacing}px`
   const bgPosX = pan.x % dotSpacing
   const bgPosY = pan.y % dotSpacing
@@ -655,7 +655,7 @@ export function InfraCanvas({
       }
 
       // Match the CSS dot-grid lattice exactly so highlighted dots line up.
-      const spacing = 24 * zoomRef.current
+      const spacing = 20 * zoomRef.current
       const offX = ((panRef.current.x % spacing) + spacing) % spacing + spacing / 2
       const offY = ((panRef.current.y % spacing) + spacing) % spacing + spacing / 2
       const cols = Math.ceil(w / spacing) + 1
@@ -722,7 +722,7 @@ export function InfraCanvas({
       ref={containerRef}
       className="relative h-full w-full overflow-hidden bg-background touch-none"
       style={{
-        backgroundImage: `radial-gradient(circle, color-mix(in oklch, var(--color-muted-foreground) 20%, transparent) 1px, transparent 1px)`,
+        backgroundImage: `radial-gradient(circle, color-mix(in oklch, var(--color-foreground) 12%, transparent) 1px, transparent 1px)`,
         backgroundSize: bgSize,
         backgroundPosition: bgPos,
         overscrollBehavior: "none",
