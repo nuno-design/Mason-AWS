@@ -18,6 +18,7 @@ export function DotGridBg({ deadZone, progress }: DotGridBgProps = {}) {
   const progressRef = useRef(progress ?? 0)
   const ripples = useRef<{ birth: number; cx: number; cy: number }[]>([])
   const lastProgress = useRef(0)
+  const lastRippleAt = useRef(0)
   const isRunning = useRef(false)
   const drawFn = useRef<(() => void) | null>(null)
 
@@ -33,8 +34,8 @@ export function DotGridBg({ deadZone, progress }: DotGridBgProps = {}) {
 
     const spacing = 28
     const baseRadius = 0.8
-    const maxRadius = 1.3
-    const influenceRadius = 150
+    const maxRadius = 1.6
+    const influenceRadius = 90
     const riseSpeed = 0.12
     const decaySpeed = 0.03
 
@@ -113,12 +114,19 @@ export function DotGridBg({ deadZone, progress }: DotGridBgProps = {}) {
       const cx = w / 2
       const cy = h / 2
 
-      // Spawn ripple on progress jumps (each ~16% for 6 resources)
+      // Spawn ripple at a constant cadence while progress is advancing,
+      // independent of how fast resources complete (deploy ramps up speed).
       const currentProgress = progressRef.current
-      if (currentProgress > lastProgress.current + 0.01) {
+      const RIPPLE_INTERVAL_MS = 1500
+      if (
+        currentProgress > 0 &&
+        currentProgress < 1 &&
+        now - lastRippleAt.current >= RIPPLE_INTERVAL_MS
+      ) {
         ripples.current.push({ birth: now, cx, cy })
-        lastProgress.current = currentProgress
+        lastRippleAt.current = now
       }
+      lastProgress.current = currentProgress
 
       // Clean old ripples (>2.5s)
       ripples.current = ripples.current.filter((r) => now - r.birth < 2500)
@@ -153,22 +161,23 @@ export function DotGridBg({ deadZone, progress }: DotGridBgProps = {}) {
             target = Math.max(0, 1 - dist / influenceRadius)
           }
 
-          // Ripple contribution
+          // Ripple contribution — softened: narrower ring, slower travel, shorter fade
           let rippleIntensity = 0
           for (const ripple of ripples.current) {
             const age = (now - ripple.birth) / 1000 // seconds
-            const rippleRadius = age * maxDist * 0.7 // visible wave travel
-            const ringWidth = 140
+            const rippleRadius = age * maxDist * 0.4
+            const ringWidth = 70
             const dx = x - ripple.cx
             const dy = y - ripple.cy
             const dist = Math.sqrt(dx * dx + dy * dy)
             const distFromRing = Math.abs(dist - rippleRadius)
-            const fade = Math.max(0, 1 - age / 2.5) // fade over 2.5s
+            const fade = Math.max(0, 1 - age / 1.4)
             const ring = Math.max(0, 1 - distFromRing / ringWidth)
             rippleIntensity = Math.max(rippleIntensity, ring * fade)
           }
 
-          const combinedTarget = Math.min(1, target + rippleIntensity)
+          // Cap ripple's contribution so it sits behind hover, not overpowering it
+          const combinedTarget = Math.min(1, target + rippleIntensity * 0.7)
 
           // Lerp heat
           const prev = heat[i]
@@ -183,7 +192,7 @@ export function DotGridBg({ deadZone, progress }: DotGridBgProps = {}) {
 
           const t = heat[i] < 0.001 ? 0 : heat[i]
           const radius = baseRadius + t * (maxRadius - baseRadius)
-          const alpha = 0.06 + t * 0.14
+          const alpha = 0.06 + t * 0.44
 
           ctx!.beginPath()
           ctx!.arc(x, y, radius, 0, Math.PI * 2)

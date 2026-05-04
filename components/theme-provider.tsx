@@ -3,7 +3,15 @@
 import * as React from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 
-const THEMES = ["midnight", "dark", "aqua", "aqua-light", "olive", "olive-light", "sand", "sand-light", "storm"] as const
+const THEMES = [
+  "aqua",
+  "gray",
+  "olive",
+  "sand",
+  "storm",
+  "light",
+  "custom",
+] as const
 type ThemeName = (typeof THEMES)[number]
 
 function ThemeProvider({
@@ -13,8 +21,8 @@ function ThemeProvider({
   return (
     <NextThemesProvider
       attribute="class"
-      defaultTheme="storm"
-      storageKey="mason-theme-v3"
+      defaultTheme="aqua"
+      storageKey="mason-theme-v4"
       themes={[...THEMES]}
       disableTransitionOnChange
       {...props}
@@ -24,6 +32,7 @@ function ThemeProvider({
     </NextThemesProvider>
   )
 }
+
 
 function isTypingTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) {

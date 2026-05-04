@@ -1,12 +1,26 @@
 // AWS-realistic config fields per resource type, organized into tabs
 // Used by the plan page config panel
 
+import type { FieldValidator } from "@/lib/utils/field-validation"
+
 export type ConfigField = {
   key: string
   label: string
   control: "text" | "select" | "toggle" | "checkbox"
   defaultValue: string | boolean
   options?: string[]
+  // Set on fields that AWS treats as immutable post-creation. Changing them
+  // requires destroy + recreate, which should be a separate "Replace resource"
+  // flow rather than an inline edit.
+  immutable?: boolean
+  immutableReason?: string
+  // Optional client-side validation for free-text fields.
+  validator?: FieldValidator
+  min?: number
+  max?: number
+  pattern?: string
+  patternMessage?: string
+  inputMode?: "numeric" | "decimal" | "text" | "email" | "url"
 }
 
 export type ConfigTab = {
@@ -36,8 +50,8 @@ const configs: Record<string, ResourceTypeConfig> = {
       {
         label: "Networking",
         fields: [
-          { key: "container_port", label: "Container port", control: "text", defaultValue: "3000" },
-          { key: "healthcheck", label: "Health check path", control: "text", defaultValue: "/healthz" },
+          { key: "container_port", label: "Container port", control: "text", defaultValue: "3000", validator: "port", inputMode: "numeric" },
+          { key: "healthcheck", label: "Health check path", control: "text", defaultValue: "/healthz", validator: "path" },
           { key: "public_ip", label: "Assign public IP", control: "toggle", defaultValue: false },
         ],
       },
@@ -55,7 +69,7 @@ const configs: Record<string, ResourceTypeConfig> = {
         fields: [
           { key: "node_env", label: "NODE_ENV", control: "text", defaultValue: "production" },
           { key: "secrets_inject", label: "Inject secrets at runtime", control: "toggle", defaultValue: true },
-          { key: "startup_cmd", label: "Startup command", control: "text", defaultValue: "pnpm start" },
+          { key: "startup_cmd", label: "Startup command", control: "text", defaultValue: "pnpm start", validator: "command" },
         ],
       },
       {
@@ -92,9 +106,9 @@ const configs: Record<string, ResourceTypeConfig> = {
       {
         label: "Networking",
         fields: [
-          { key: "service_cidr", label: "Service CIDR", control: "text", defaultValue: "172.20.0.0/16" },
-          { key: "dns_cluster_ip", label: "DNS cluster IP", control: "text", defaultValue: "172.20.0.10" },
-          { key: "public_access_cidrs", label: "Public access CIDRs", control: "text", defaultValue: "0.0.0.0/0" },
+          { key: "service_cidr", label: "Service CIDR", control: "text", defaultValue: "172.20.0.0/16", immutable: true, immutableReason: "Set at cluster creation. Replace the cluster to change.", validator: "cidr" },
+          { key: "dns_cluster_ip", label: "DNS cluster IP", control: "text", defaultValue: "172.20.0.10", immutable: true, immutableReason: "Derived from service CIDR at cluster creation.", validator: "ipv4" },
+          { key: "public_access_cidrs", label: "Public access CIDRs", control: "text", defaultValue: "0.0.0.0/0", validator: "cidr" },
         ],
       },
       {
@@ -117,7 +131,7 @@ const configs: Record<string, ResourceTypeConfig> = {
         fields: [
           { key: "instance_type", label: "Instance type", control: "select", defaultValue: "t3.micro", options: ["t3.micro", "t3.small", "t3.medium", "m5.large", "c5.xlarge"] },
           { key: "os", label: "Operating system", control: "select", defaultValue: "Amazon Linux 2023", options: ["Amazon Linux 2023", "Ubuntu 22.04", "Windows Server 2022", "Debian 12"] },
-          { key: "tenancy", label: "Tenancy", control: "select", defaultValue: "Default", options: ["Default", "Dedicated", "Dedicated host"] },
+          { key: "tenancy", label: "Tenancy", control: "select", defaultValue: "Default", options: ["Default", "Dedicated", "Dedicated host"], immutable: true, immutableReason: "Tenancy is fixed at instance launch." },
         ],
       },
       {
@@ -154,7 +168,7 @@ const configs: Record<string, ResourceTypeConfig> = {
       {
         label: "Overview",
         fields: [
-          { key: "engine", label: "Engine", control: "select", defaultValue: "PostgreSQL", options: ["PostgreSQL", "MySQL", "MariaDB"] },
+          { key: "engine", label: "Engine", control: "select", defaultValue: "PostgreSQL", options: ["PostgreSQL", "MySQL", "MariaDB"], immutable: true, immutableReason: "Engine swap requires destroy + recreate. Use Replace resource." },
           { key: "engine_version", label: "Version", control: "select", defaultValue: "16.4", options: ["16.4", "15.6", "14.11"] },
           { key: "instance_class", label: "Instance class", control: "select", defaultValue: "db.t4g.micro", options: ["db.t4g.micro", "db.t4g.small", "db.t4g.medium", "db.m6g.large"] },
         ],
@@ -171,7 +185,7 @@ const configs: Record<string, ResourceTypeConfig> = {
       {
         label: "Connectivity",
         fields: [
-          { key: "port", label: "Port", control: "text", defaultValue: "5432" },
+          { key: "port", label: "Port", control: "text", defaultValue: "5432", validator: "port", inputMode: "numeric" },
           { key: "public_access", label: "Public access", control: "toggle", defaultValue: false },
           { key: "ca_cert", label: "Certificate authority", control: "select", defaultValue: "rds-ca-rsa2048-g1", options: ["rds-ca-rsa2048-g1", "rds-ca-ecc384-g1"] },
         ],
@@ -179,7 +193,7 @@ const configs: Record<string, ResourceTypeConfig> = {
       {
         label: "Authentication",
         fields: [
-          { key: "master_username", label: "Master username", control: "text", defaultValue: "mason_admin" },
+          { key: "master_username", label: "Master username", control: "text", defaultValue: "mason_admin", immutable: true, immutableReason: "Master username is set at database creation and cannot be changed." },
           { key: "password_in_secrets", label: "Store password in Secrets Manager", control: "checkbox", defaultValue: true },
           { key: "iam_auth", label: "IAM database authentication", control: "toggle", defaultValue: false },
         ],
@@ -240,7 +254,7 @@ const configs: Record<string, ResourceTypeConfig> = {
       {
         label: "Connectivity",
         fields: [
-          { key: "port", label: "Port", control: "text", defaultValue: "3306" },
+          { key: "port", label: "Port", control: "text", defaultValue: "3306", validator: "port", inputMode: "numeric" },
           { key: "public_access", label: "Public access", control: "toggle", defaultValue: false },
         ],
       },
@@ -270,16 +284,16 @@ const configs: Record<string, ResourceTypeConfig> = {
         fields: [
           { key: "node_type", label: "Node type", control: "select", defaultValue: "cache.t4g.micro", options: ["cache.t4g.micro", "cache.t4g.small", "cache.t4g.medium", "cache.r6g.large"] },
           { key: "engine_version", label: "Engine version", control: "select", defaultValue: "7.1", options: ["7.1", "7.0", "6.2"] },
-          { key: "num_shards", label: "Number of shards", control: "select", defaultValue: "1", options: ["1", "2", "3"] },
+          { key: "num_shards", label: "Number of shards", control: "select", defaultValue: "1", options: ["1", "2", "3"], immutable: true, immutableReason: "Shard count is set at cluster creation. Resharding requires a new cluster." },
           { key: "replicas_per_shard", label: "Replicas per shard", control: "select", defaultValue: "0", options: ["0", "1", "2"] },
         ],
       },
       {
         label: "Connectivity",
         fields: [
-          { key: "port", label: "Port", control: "text", defaultValue: "6379" },
-          { key: "encryption_transit", label: "Encryption in transit", control: "toggle", defaultValue: true },
-          { key: "encryption_rest", label: "Encryption at rest", control: "toggle", defaultValue: true },
+          { key: "port", label: "Port", control: "text", defaultValue: "6379", immutable: true, immutableReason: "Port is fixed at cluster creation for ElastiCache.", validator: "port", inputMode: "numeric" },
+          { key: "encryption_transit", label: "Encryption in transit", control: "toggle", defaultValue: true, immutable: true, immutableReason: "Encryption in transit is set at cluster creation." },
+          { key: "encryption_rest", label: "Encryption at rest", control: "toggle", defaultValue: true, immutable: true, immutableReason: "Encryption at rest is set at cluster creation." },
         ],
       },
       {
@@ -320,7 +334,7 @@ const configs: Record<string, ResourceTypeConfig> = {
         label: "Listeners",
         fields: [
           { key: "protocol", label: "Protocol", control: "select", defaultValue: "HTTPS", options: ["HTTPS", "HTTP"] },
-          { key: "port", label: "Port", control: "text", defaultValue: "443" },
+          { key: "port", label: "Port", control: "text", defaultValue: "443", validator: "port", inputMode: "numeric" },
           { key: "ssl_policy", label: "SSL policy", control: "select", defaultValue: "ELBSecurityPolicy-TLS13-1-2-2021-06", options: ["ELBSecurityPolicy-TLS13-1-2-2021-06", "ELBSecurityPolicy-2016-08", "ELBSecurityPolicy-FS-1-2-Res-2020-10"] },
           { key: "ssl_cert", label: "SSL certificate", control: "text", defaultValue: "ACM auto-managed" },
         ],
@@ -329,8 +343,8 @@ const configs: Record<string, ResourceTypeConfig> = {
         label: "Target Group",
         fields: [
           { key: "target_type", label: "Target type", control: "select", defaultValue: "IP", options: ["IP", "Instance", "Lambda"] },
-          { key: "target_port", label: "Target port", control: "text", defaultValue: "3000" },
-          { key: "health_path", label: "Health check path", control: "text", defaultValue: "/healthz" },
+          { key: "target_port", label: "Target port", control: "text", defaultValue: "3000", validator: "port", inputMode: "numeric" },
+          { key: "health_path", label: "Health check path", control: "text", defaultValue: "/healthz", validator: "path" },
           { key: "health_interval", label: "Health check interval (s)", control: "select", defaultValue: "30", options: ["15", "30", "60"] },
           { key: "healthy_threshold", label: "Healthy threshold", control: "select", defaultValue: "3", options: ["2", "3", "5"] },
         ],
@@ -358,8 +372,8 @@ const configs: Record<string, ResourceTypeConfig> = {
       {
         label: "Overview",
         fields: [
-          { key: "cidr", label: "IPv4 CIDR block", control: "select", defaultValue: "10.0.0.0/16", options: ["10.0.0.0/16", "10.1.0.0/16", "172.16.0.0/16", "192.168.0.0/16"] },
-          { key: "tenancy", label: "Tenancy", control: "select", defaultValue: "Default", options: ["Default", "Dedicated"] },
+          { key: "cidr", label: "IPv4 CIDR block", control: "select", defaultValue: "10.0.0.0/16", options: ["10.0.0.0/16", "10.1.0.0/16", "172.16.0.0/16", "192.168.0.0/16"], immutable: true, immutableReason: "Primary VPC CIDR cannot be changed. Add secondary CIDRs or replace the VPC." },
+          { key: "tenancy", label: "Tenancy", control: "select", defaultValue: "Default", options: ["Default", "Dedicated"], immutable: true, immutableReason: "VPC tenancy is fixed at creation." },
         ],
       },
       {
@@ -394,7 +408,7 @@ const configs: Record<string, ResourceTypeConfig> = {
           { key: "inbound_https", label: "Allow HTTPS (443)", control: "toggle", defaultValue: true },
           { key: "inbound_http", label: "Allow HTTP (80)", control: "toggle", defaultValue: false },
           { key: "inbound_ssh", label: "Allow SSH (22)", control: "toggle", defaultValue: false },
-          { key: "inbound_custom", label: "Custom port", control: "text", defaultValue: "" },
+          { key: "inbound_custom", label: "Custom port", control: "text", defaultValue: "", validator: "port", inputMode: "numeric" },
         ],
       },
       {
@@ -413,7 +427,7 @@ const configs: Record<string, ResourceTypeConfig> = {
         label: "Overview",
         fields: [
           { key: "versioning", label: "Versioning", control: "toggle", defaultValue: true },
-          { key: "object_lock", label: "Object lock", control: "toggle", defaultValue: false },
+          { key: "object_lock", label: "Object lock", control: "toggle", defaultValue: false, immutable: true, immutableReason: "Object Lock must be enabled at bucket creation. Cannot be turned on later." },
         ],
       },
       {
@@ -448,8 +462,8 @@ const configs: Record<string, ResourceTypeConfig> = {
       {
         label: "Overview",
         fields: [
-          { key: "connectivity", label: "Connectivity type", control: "select", defaultValue: "Public", options: ["Public", "Private"] },
-          { key: "eip_allocation", label: "Elastic IP allocation", control: "select", defaultValue: "Auto-allocate", options: ["Auto-allocate", "Use existing"] },
+          { key: "connectivity", label: "Connectivity type", control: "select", defaultValue: "Public", options: ["Public", "Private"], immutable: true, immutableReason: "Connectivity type is set at gateway creation." },
+          { key: "eip_allocation", label: "Elastic IP allocation", control: "select", defaultValue: "Auto-allocate", options: ["Auto-allocate", "Use existing"], immutable: true, immutableReason: "EIP allocation is bound at gateway creation." },
         ],
       },
     ],

@@ -1,8 +1,14 @@
 "use client"
 
+import { InfraContainer } from "@/components/infra-container"
+import { InfraEdgeChip } from "@/components/infra-edge-chip"
 import { InfraNode } from "@/components/infra-node"
 import { type Resource } from "@/lib/data/apps"
+import { usePreferences } from "@/lib/preferences"
+import { playClick } from "@/lib/sounds"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+
+const DENSITY_SCALES = { compact: 0.88, comfortable: 1.12, roomy: 1.32 } as const
 
 type Position = { x: number; y: number }
 
@@ -29,6 +35,21 @@ const MIN_ZOOM = 0.25
 const MAX_ZOOM = 2
 const ZOOM_SENSITIVITY = 0.003
 const PAN_DAMPING = 0.6
+
+// Click-ripple tunables (module-scope so Fast Refresh picks them up)
+const RIPPLE_LIFESPAN_MS = 500
+const RIPPLE_REACH_PX = 150
+const RIPPLE_ALPHA_MAX = 0.15
+const RIPPLE_RADIUS_BUMP = 0.35
+const RIPPLE_BASE_RADIUS = 1
+const RIPPLE_INTENSITY_FLOOR = 0.04
+
+// Stack-detection tunables: when 3+ nodes pile onto the same spot, fan them out.
+const STACK_OVERLAP_RADIUS_PX = 30
+const STACK_MIN_COUNT = 3
+const STACK_FAN_RADIUS_PX = 110
+const STACK_FAN_RADIUS_PER_NODE = 18
+const STACK_COOLDOWN_MS = 600
 
 function clampZoom(z: number) {
   return Math.min(Math.max(z, MIN_ZOOM), MAX_ZOOM)
@@ -135,7 +156,7 @@ function EdgePath({
         fill="none"
         stroke="var(--color-muted-foreground)"
         strokeWidth={1}
-        strokeOpacity={highlighted ? 0.9 : 0.3}
+        strokeOpacity={highlighted ? 0.9 : 0.55}
         strokeDasharray="4 4"
         strokeLinecap="round"
         style={{
@@ -186,8 +207,31 @@ export function InfraCanvas({
   onDeleteResource,
   onDeselectResource,
 }: InfraCanvasProps) {
+  const { density, clickSound } = usePreferences()
+  const densityScale = DENSITY_SCALES[density]
   const [hoveredResourceId, setHoveredResourceId] = useState<string | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const rippleCanvasRef = useRef<HTMLCanvasElement>(null)
+  const ripplesRef = useRef<{ birth: number; cx: number; cy: number }[]>([])
+  const rippleRafRef = useRef(0)
+  const rippleRunningRef = useRef(false)
+  const rippleDrawRef = useRef<(() => void) | null>(null)
+  const rippleCfgRef = useRef({
+    lifespan: RIPPLE_LIFESPAN_MS,
+    reach: RIPPLE_REACH_PX,
+    alphaMax: RIPPLE_ALPHA_MAX,
+    radiusBump: RIPPLE_RADIUS_BUMP,
+    baseRadius: RIPPLE_BASE_RADIUS,
+    floor: RIPPLE_INTENSITY_FLOOR,
+  })
+  rippleCfgRef.current = {
+    lifespan: RIPPLE_LIFESPAN_MS,
+    reach: RIPPLE_REACH_PX,
+    alphaMax: RIPPLE_ALPHA_MAX,
+    radiusBump: RIPPLE_RADIUS_BUMP,
+    baseRadius: RIPPLE_BASE_RADIUS,
+    floor: RIPPLE_INTENSITY_FLOOR,
+  }
   const isPanning = useRef(false)
   const didPan = useRef(false)
   const mouseDownPos = useRef({ x: 0, y: 0 })
@@ -270,6 +314,35 @@ export function InfraCanvas({
       }
     }
 
+    // Ripple tracking — capture phase so it fires even when a child
+    // (e.g. InfraNode) calls stopPropagation on mousedown.
+    const downPos = { x: 0, y: 0, t: 0 }
+    function onDownCapture(e: MouseEvent) {
+      if (e.button !== 0) return
+      downPos.x = e.clientX
+      downPos.y = e.clientY
+      downPos.t = performance.now()
+    }
+    function onUpCapture(e: MouseEvent) {
+      if (e.button !== 0) return
+      const dx = e.clientX - downPos.x
+      const dy = e.clientY - downPos.y
+      const dt = performance.now() - downPos.t
+      if (dx * dx + dy * dy > 25 || dt > 500) return
+      const rect = el!.getBoundingClientRect()
+      ripplesRef.current.push({
+        birth: performance.now(),
+        cx: e.clientX - rect.left,
+        cy: e.clientY - rect.top,
+      })
+      if (!rippleRunningRef.current && rippleDrawRef.current) {
+        rippleRunningRef.current = true
+        rippleRafRef.current = requestAnimationFrame(rippleDrawRef.current)
+      }
+    }
+    el.addEventListener("mousedown", onDownCapture, true)
+    el.addEventListener("mouseup", onUpCapture, true)
+
     // Prevent browser back/forward swipe gestures
     function preventGesture(e: Event) { e.preventDefault() }
     function preventTouchMove(e: TouchEvent) { if (e.touches.length <= 2) e.preventDefault() }
@@ -295,6 +368,8 @@ export function InfraCanvas({
       el.removeEventListener("gesturechange", preventGesture)
       el.removeEventListener("gestureend", preventGesture)
       el.removeEventListener("touchmove", preventTouchMove)
+      el.removeEventListener("mousedown", onDownCapture, true)
+      el.removeEventListener("mouseup", onUpCapture, true)
       window.removeEventListener("mousemove", handleMouseMove)
       window.removeEventListener("mouseup", handleMouseUp)
       html.style.overscrollBehaviorX = prevOverscroll
@@ -308,13 +383,41 @@ export function InfraCanvas({
     return map
   }, [resources])
 
+  // Partition resources by layout role
+  const { containers, nodeResources, edgeChips, attachmentsByNode } = useMemo(() => {
+    const containers: Resource[] = []
+    const nodeResources: Resource[] = []
+    const edgeChips: Resource[] = []
+    const attachmentsByNode: Record<string, Resource[]> = {}
+
+    for (const r of resources) {
+      if (r.layout === "container") {
+        containers.push(r)
+      } else if (r.layout === "edge") {
+        edgeChips.push(r)
+      } else if (r.layout === "attached") {
+        for (const targetId of r.attachedTo ?? []) {
+          if (!attachmentsByNode[targetId]) attachmentsByNode[targetId] = []
+          attachmentsByNode[targetId].push(r)
+        }
+      } else {
+        nodeResources.push(r)
+      }
+    }
+    // Render outer containers (VPC) before nested ones (subnets) so subnets paint on top
+    containers.sort((a, b) => (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0))
+    return { containers, nodeResources, edgeChips, attachmentsByNode }
+  }, [resources])
+
+  // Edges only connect real nodes — skip containers, edge chips, and attached metadata
   const edges: EdgeData[] = []
-  for (const r of resources) {
+  for (const r of nodeResources) {
     for (const targetId of r.connections) {
+      const target = resourceMap[targetId]
+      if (!target || target.layout === "container" || target.layout === "edge" || target.layout === "attached") continue
       const fromPos = positions[r.id]
       const toPos = positions[targetId]
-      const target = resourceMap[targetId]
-      if (fromPos && toPos && target) {
+      if (fromPos && toPos) {
         edges.push({
           from: fromPos,
           to: toPos,
@@ -327,35 +430,180 @@ export function InfraCanvas({
     }
   }
 
-  // Compute which nodes are directly connected to the selected node
-  const connectedIds = useMemo(() => {
-    if (!selectedResourceId) return null
-    const ids = new Set<string>()
-    ids.add(selectedResourceId)
-    for (const r of resources) {
-      if (r.id === selectedResourceId) {
-        for (const cid of r.connections) ids.add(cid)
-      }
-      if (r.connections.includes(selectedResourceId)) {
-        ids.add(r.id)
+  // Compute drag bounds for each node based on its parent container.
+  // Nodes are clamped to stay inside their parent (subnet or VPC) with a small inset.
+  const NODE_W = 200
+  const NODE_H = 120 // approx card height including any SG pills
+  const INSET = 12
+  const nodeBoundsMap = useMemo(() => {
+    const out: Record<string, { minX: number; minY: number; maxX: number; maxY: number }> = {}
+    for (const r of nodeResources) {
+      if (!r.parentId) continue
+      const parent = resourceMap[r.parentId]
+      if (!parent || !parent.size) continue
+      const pPos = positions[parent.id] ?? parent.position
+      out[r.id] = {
+        minX: pPos.x + INSET,
+        minY: pPos.y + INSET,
+        maxX: pPos.x + parent.size.width - NODE_W - INSET,
+        maxY: pPos.y + parent.size.height - NODE_H - INSET,
       }
     }
+    return out
+  }, [nodeResources, positions, resourceMap])
+
+  // Stack-detection easter egg: when a dropped node lands on top of 2+ siblings
+  // (same parentId, centers within STACK_OVERLAP_RADIUS_PX), spring them all
+  // outward into a fan around their centroid. Cooldown prevents re-firing
+  // during a chain of small drags inside the freshly-fanned cluster.
+  const lastFanRef = useRef(0)
+  const nodeBoundsRef = useRef(nodeBoundsMap)
+  nodeBoundsRef.current = nodeBoundsMap
+  const nodeResourcesRef = useRef(nodeResources)
+  nodeResourcesRef.current = nodeResources
+  const resourceMapRef = useRef(resourceMap)
+  resourceMapRef.current = resourceMap
+  const clickSoundRef = useRef(clickSound)
+  clickSoundRef.current = clickSound
+
+  const handleNodeDropped = useCallback((droppedId: string, droppedX: number, droppedY: number) => {
+    const now = performance.now()
+    if (now - lastFanRef.current < STACK_COOLDOWN_MS) return
+
+    const dropped = resourceMapRef.current[droppedId]
+    if (!dropped) return
+    // The dropped node's authoritative position is the value passed in —
+    // React may not have flushed the last setNodePositions call by now.
+    const droppedCenter = getNodeCenter({ x: droppedX, y: droppedY })
+    const droppedParent = dropped.parentId ?? null
+
+    const pos = positionsRef.current
+    const cluster: string[] = [droppedId]
+    let sumX = droppedCenter.cx
+    let sumY = droppedCenter.cy
+    const radiusSq = STACK_OVERLAP_RADIUS_PX * STACK_OVERLAP_RADIUS_PX
+    for (const r of nodeResourcesRef.current) {
+      if (r.id === droppedId) continue
+      if ((r.parentId ?? null) !== droppedParent) continue
+      const p = pos[r.id]
+      if (!p) continue
+      const c = getNodeCenter(p)
+      const dx = c.cx - droppedCenter.cx
+      const dy = c.cy - droppedCenter.cy
+      if (dx * dx + dy * dy <= radiusSq) {
+        cluster.push(r.id)
+        sumX += c.cx
+        sumY += c.cy
+      }
+    }
+    if (cluster.length < STACK_MIN_COUNT) return
+
+    const count = cluster.length
+    const centroidX = sumX / count
+    const centroidY = sumY / count
+    const radius = STACK_FAN_RADIUS_PX + Math.max(0, count - 3) * STACK_FAN_RADIUS_PER_NODE
+    const NODE_HALF_W = 100
+    const NODE_HALF_H = 48
+
+    const patch: Record<string, Position> = {}
+    const bounds = nodeBoundsRef.current
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 - Math.PI / 2
+      const targetCx = centroidX + Math.cos(angle) * radius
+      const targetCy = centroidY + Math.sin(angle) * radius
+      let x = targetCx - NODE_HALF_W
+      let y = targetCy - NODE_HALF_H
+      const b = bounds[cluster[i]]
+      if (b) {
+        x = Math.min(Math.max(x, b.minX), b.maxX)
+        y = Math.min(Math.max(y, b.minY), b.maxY)
+      }
+      patch[cluster[i]] = { x, y }
+    }
+
+    lastFanRef.current = now
+    onPositionsChange({ ...pos, ...patch })
+    if (clickSoundRef.current) playClick()
+  }, [onPositionsChange])
+
+  // Compute edge-chip positions on parent container borders.
+  // Multiple chips on the same side of the same parent are distributed
+  // evenly along that side instead of stacking at the midpoint.
+  const edgeChipPositions = useMemo(() => {
+    const out: Record<string, { x: number; y: number }> = {}
+
+    // Group chips by parent+side so we know each chip's index within its group.
+    const groups: Record<string, typeof edgeChips> = {}
+    for (const chip of edgeChips) {
+      const key = `${chip.parentId ?? ""}::${chip.edgeSide ?? "top"}`
+      if (!groups[key]) groups[key] = []
+      groups[key].push(chip)
+    }
+
+    for (const chip of edgeChips) {
+      const parent = chip.parentId ? resourceMap[chip.parentId] : undefined
+      if (!parent || !parent.size) continue
+      const parentPos = positions[parent.id] ?? parent.position
+      const w = parent.size.width
+      const h = parent.size.height
+      const side = chip.edgeSide ?? "top"
+      const key = `${chip.parentId ?? ""}::${side}`
+      const group = groups[key] ?? [chip]
+      const idx = group.indexOf(chip)
+      const fraction = (idx + 1) / (group.length + 1)
+      let cx = parentPos.x + w / 2
+      let cy = parentPos.y
+      if (side === "top") {
+        cx = parentPos.x + w * fraction
+        cy = parentPos.y
+      } else if (side === "bottom") {
+        cx = parentPos.x + w * fraction
+        cy = parentPos.y + h
+      } else if (side === "left") {
+        cx = parentPos.x
+        cy = parentPos.y + h * fraction
+      } else if (side === "right") {
+        cx = parentPos.x + w
+        cy = parentPos.y + h * fraction
+      }
+      out[chip.id] = { x: cx, y: cy }
+    }
+    return out
+  }, [edgeChips, positions, resourceMap])
+
+  // Build the set of related ids: connections, containment (parent/children),
+  // and attachment (attachedTo). Containers select all their descendants.
+  function relatedIds(rootId: string): Set<string> {
+    const ids = new Set<string>([rootId])
+    const root = resourceMap[rootId]
+    if (!root) return ids
+    for (const r of resources) {
+      if (r.id === rootId) {
+        for (const cid of r.connections) ids.add(cid)
+      }
+      if (r.connections.includes(rootId)) ids.add(r.id)
+      // Container ↔ children
+      if (r.parentId === rootId) ids.add(r.id)
+      // Attached metadata ↔ targets
+      if (r.layout === "attached" && r.attachedTo?.includes(rootId)) ids.add(r.id)
+    }
+    if (root.parentId) ids.add(root.parentId)
+    if (root.layout === "attached") {
+      for (const tid of root.attachedTo ?? []) ids.add(tid)
+    }
     return ids
+  }
+
+  const connectedIds = useMemo(() => {
+    if (!selectedResourceId) return null
+    return relatedIds(selectedResourceId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedResourceId, resources])
 
   const hoveredConnectedIds = useMemo(() => {
     if (!hoveredResourceId || hoveredResourceId === selectedResourceId) return null
-    const ids = new Set<string>()
-    ids.add(hoveredResourceId)
-    for (const r of resources) {
-      if (r.id === hoveredResourceId) {
-        for (const cid of r.connections) ids.add(cid)
-      }
-      if (r.connections.includes(hoveredResourceId)) {
-        ids.add(r.id)
-      }
-    }
-    return ids
+    return relatedIds(hoveredResourceId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hoveredResourceId, selectedResourceId, resources])
 
   // Dot grid as CSS background on the container — synced to pan/zoom mathematically
@@ -364,6 +612,110 @@ export function InfraCanvas({
   const bgPosX = pan.x % dotSpacing
   const bgPosY = pan.y % dotSpacing
   const bgPos = `${bgPosX}px ${bgPosY}px`
+
+  // Ripple canvas — brightens dots in an expanding ring on click.
+  // Mirrors the dot-grid-bg ripple feel: ~2.5s lifespan, soft falloff.
+  useEffect(() => {
+    const canvas = rippleCanvasRef.current
+    const el = containerRef.current
+    if (!canvas || !el) return
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return
+
+    let dotColor = "255, 255, 255"
+    try {
+      const probe = document.createElement("canvas")
+      probe.width = 1
+      probe.height = 1
+      const pCtx = probe.getContext("2d")!
+      pCtx.fillStyle = getComputedStyle(document.body).color
+      pCtx.fillRect(0, 0, 1, 1)
+      const [r, g, b] = pCtx.getImageData(0, 0, 1, 1).data
+      dotColor = `${r}, ${g}, ${b}`
+    } catch { /* fallback */ }
+
+    function draw() {
+      const dpr = window.devicePixelRatio || 1
+      const w = canvas!.clientWidth
+      const h = canvas!.clientHeight
+      if (canvas!.width !== w * dpr || canvas!.height !== h * dpr) {
+        canvas!.width = w * dpr
+        canvas!.height = h * dpr
+      }
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx!.clearRect(0, 0, w, h)
+
+      const cfg = rippleCfgRef.current
+      const now = performance.now()
+      ripplesRef.current = ripplesRef.current.filter((r) => now - r.birth < cfg.lifespan)
+
+      if (ripplesRef.current.length === 0) {
+        rippleRunningRef.current = false
+        return
+      }
+
+      // Match the CSS dot-grid lattice exactly so highlighted dots line up.
+      const spacing = 24 * zoomRef.current
+      const offX = ((panRef.current.x % spacing) + spacing) % spacing + spacing / 2
+      const offY = ((panRef.current.y % spacing) + spacing) % spacing + spacing / 2
+      const cols = Math.ceil(w / spacing) + 1
+      const rows = Math.ceil(h / spacing) + 1
+
+      for (let col = -1; col < cols; col++) {
+        for (let row = -1; row < rows; row++) {
+          const x = offX + col * spacing
+          const y = offY + row * spacing
+          if (x < -4 || x > w + 4 || y < -4 || y > h + 4) continue
+
+          let intensity = 0
+          for (const ripple of ripplesRef.current) {
+            const dx = x - ripple.cx
+            const dy = y - ripple.cy
+            const dist = Math.sqrt(dx * dx + dy * dy)
+            if (dist > cfg.reach) continue
+            const age = (now - ripple.birth) / cfg.lifespan
+            const radial = Math.max(0, 1 - dist / cfg.reach)
+            const fade = Math.max(0, 1 - age)
+            intensity = Math.max(intensity, radial * fade)
+          }
+
+          if (intensity < cfg.floor) continue
+          const radius = cfg.baseRadius + intensity * cfg.radiusBump
+          const alpha = intensity * cfg.alphaMax
+          ctx!.beginPath()
+          ctx!.arc(x, y, radius, 0, Math.PI * 2)
+          ctx!.fillStyle = `rgba(${dotColor}, ${alpha})`
+          ctx!.fill()
+        }
+      }
+
+      rippleRafRef.current = requestAnimationFrame(draw)
+    }
+
+    rippleDrawRef.current = draw
+
+    function handleResize() {
+      if (!rippleRunningRef.current && rippleDrawRef.current) {
+        rippleRunningRef.current = true
+        rippleRafRef.current = requestAnimationFrame(rippleDrawRef.current)
+      }
+    }
+    window.addEventListener("resize", handleResize)
+
+    return () => {
+      window.removeEventListener("resize", handleResize)
+      cancelAnimationFrame(rippleRafRef.current)
+      rippleRunningRef.current = false
+      rippleDrawRef.current = null
+    }
+  }, [
+    RIPPLE_LIFESPAN_MS,
+    RIPPLE_REACH_PX,
+    RIPPLE_ALPHA_MAX,
+    RIPPLE_RADIUS_BUMP,
+    RIPPLE_BASE_RADIUS,
+    RIPPLE_INTENSITY_FLOOR,
+  ])
 
   return (
     <div
@@ -387,6 +739,14 @@ export function InfraCanvas({
         }
       `}</style>
 
+      {/* Ripple canvas — brightens dots in an expanding ring on click */}
+      <canvas
+        ref={rippleCanvasRef}
+        className="pointer-events-none absolute inset-0"
+        style={{ width: "100%", height: "100%" }}
+        aria-hidden
+      />
+
       {/* Single transform layer — everything inside moves together */}
       <div
         style={{
@@ -394,9 +754,25 @@ export function InfraCanvas({
           left: 0,
           top: 0,
           transformOrigin: "0 0",
-          transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+          transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom * densityScale})`,
         }}
       >
+        {/* Containers (VPC, subnets) — rendered first so they sit behind nodes */}
+        {containers.map((container, i) => {
+          const dimmed = connectedIds ? !connectedIds.has(container.id) : false
+          return (
+            <InfraContainer
+              key={`${container.id}-${animationKey}`}
+              resource={container}
+              index={i}
+              position={positions[container.id] ?? container.position}
+              isSelected={container.id === selectedResourceId}
+              dimmed={dimmed}
+              onSelect={onSelectResource}
+            />
+          )
+        })}
+
         {/* Edges SVG */}
         <svg
           className="pointer-events-none absolute left-0 top-0"
@@ -425,8 +801,14 @@ export function InfraCanvas({
         </svg>
 
         {/* Nodes */}
-        {resources.map((resource, i) => {
+        {nodeResources.map((resource, i) => {
           const dimmed = connectedIds ? !connectedIds.has(resource.id) : false
+          const attachments = (attachmentsByNode[resource.id] ?? []).map((a) => ({
+            id: a.id,
+            name: a.name,
+            icon: a.icon,
+            isSelected: a.id === selectedResourceId,
+          }))
           return (
             <InfraNode
               key={`${resource.id}-${animationKey}`}
@@ -443,6 +825,27 @@ export function InfraCanvas({
               onRename={onRenameResource}
               onDuplicate={onDuplicateResource}
               onDelete={onDeleteResource}
+              attachments={attachments.length > 0 ? attachments : undefined}
+              onSelectAttachment={onSelectResource}
+              bounds={nodeBoundsMap[resource.id]}
+              onDragEnd={handleNodeDropped}
+            />
+          )
+        })}
+
+        {/* Edge chips (IGW, VPC Endpoint) anchored to container borders */}
+        {edgeChips.map((chip) => {
+          const pos = edgeChipPositions[chip.id]
+          if (!pos) return null
+          const dimmed = connectedIds ? !connectedIds.has(chip.id) : false
+          return (
+            <InfraEdgeChip
+              key={`${chip.id}-${animationKey}`}
+              resource={chip}
+              position={pos}
+              isSelected={chip.id === selectedResourceId}
+              dimmed={dimmed}
+              onSelect={onSelectResource}
             />
           )
         })}

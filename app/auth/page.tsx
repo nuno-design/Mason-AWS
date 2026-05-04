@@ -36,7 +36,7 @@ export default function AuthPage() {
 
       <div className={styles.container}>
         <motion.div className={styles.cardHeader} {...enter(0)}>
-          <MasonIcon className={`${styles.logo} text-foreground`} />
+          <MasonIcon className={`${styles.logo} text-primary`} />
           <h1 className={styles.heading}>Welcome to Mason</h1>
           <p className={styles.subheading}>Plan, provision, track</p>
         </motion.div>
@@ -51,7 +51,6 @@ export default function AuthPage() {
             <div key={provider.label}>
               <Button
                 variant="secondary"
-                size="lg"
                 className="w-full"
                 onClick={handleAuth}
               >
@@ -85,7 +84,7 @@ export default function AuthPage() {
             placeholder="you@example.com"
             autoComplete="email"
           />
-          <Button type="submit" size="lg" className="mt-1.5">
+          <Button type="submit" className="mt-1.5">
             <RiMailLine />
             Get magic link
           </Button>

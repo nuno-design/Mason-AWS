@@ -3,3 +3,18 @@ node_modules
 .DS_Store
 *.tsbuildinfo
 .vercel
+
+# Local dev-tool state (not part of the project)
+.agents/
+.claude/
+.claude-design/
+.cursor/
+.kiro/
+.playwright-mcp/
+.windsurf/
+
+# Large binaries — keep out of git (use Releases / LFS if needed)
+*.dmg
+*.pkg
+*.zip
+*.tar.gz

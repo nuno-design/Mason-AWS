@@ -9,8 +9,23 @@ import { AnimatePresence, motion } from "framer-motion"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useCallback, useEffect, useRef, useState } from "react"
 
-const SPIN_DURATION = 800
-const DELAY_BETWEEN = 400
+// Each resource progressively speeds up so the total elapsed time stays
+// manageable as the resource count grows. The first item plays at the base
+// duration; subsequent items follow a decay curve toward a small floor.
+const BASE_SPIN_MS = 500
+const BASE_DELAY_MS = 200
+const MIN_SPIN_MS = 120
+const MIN_DELAY_MS = 40
+const SPEEDUP_EXPONENT = 2
+
+function stepDurations(i: number, total: number) {
+  const t = total <= 1 ? 0 : i / (total - 1)
+  const factor = Math.max(0.1, Math.pow(1 - t, SPEEDUP_EXPONENT))
+  return {
+    spin: Math.max(MIN_SPIN_MS, Math.round(BASE_SPIN_MS * factor)),
+    delay: Math.max(MIN_DELAY_MS, Math.round(BASE_DELAY_MS * factor)),
+  }
+}
 
 // --- Canvas confetti with physics ---
 
@@ -175,25 +190,26 @@ function DeployContent() {
     const total = resources.length
     for (let i = 0; i < total; i++) {
       const resource = resources[i]
+      const { spin, delay } = stepDurations(i, total)
 
       setStatuses((prev) => ({ ...prev, [resource.id]: "provisioning" }))
 
-      await new Promise((r) => setTimeout(r, SPIN_DURATION))
+      await new Promise((r) => setTimeout(r, spin))
 
       setStatuses((prev) => ({ ...prev, [resource.id]: "complete" }))
 
       if (i < total - 1) {
-        await new Promise((r) => setTimeout(r, DELAY_BETWEEN))
+        await new Promise((r) => setTimeout(r, delay))
       }
     }
 
-    await new Promise((r) => setTimeout(r, 500))
+    await new Promise((r) => setTimeout(r, 350))
     setShowConfetti(true)
 
     // Pass resources to project page
     sessionStorage.setItem("mason_project_resources", JSON.stringify(resources))
 
-    await new Promise((r) => setTimeout(r, 2400))
+    await new Promise((r) => setTimeout(r, 1500))
     router.push(`/project?app=${appId}`)
   }, [app, appId, router])
 
@@ -214,12 +230,12 @@ function DeployContent() {
       <SandboxNavbar appName={app.name} />
       <div className="flex min-h-0 flex-1 flex-col">
         <motion.div
-          className="relative flex flex-1 items-center justify-center px-6"
+          className="relative flex flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-10"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: "easeOut" }}
         >
-          <div className="w-full max-w-md">
+          <div className="my-auto w-full max-w-md">
             <div className="mb-6 text-center">
               <AnimatePresence mode="wait">
                 <motion.div

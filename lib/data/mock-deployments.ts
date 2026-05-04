@@ -24,10 +24,13 @@ export function getDeployments(app: DemoApp): Deployment[] {
       version: "v1.0.0",
       status: "succeeded",
       trigger: "manual",
-      triggeredBy: "mason-demo",
+      triggeredBy: app.source === "davi" ? "davi" : "mason-demo",
       branch: "main",
       commitHash: "ac2f1db9",
-      commitMessage: `Initial deployment of ${app.name} via Mason sandbox`,
+      commitMessage:
+        app.source === "davi"
+          ? `Imported ${app.name} from connected AWS account`
+          : `Initial deployment of ${app.name} via Mason sandbox`,
       startedAt: "Just now",
       duration: "48s",
       resourcesAffected: app.resources.length,

@@ -6,6 +6,7 @@ import { RiArrowRightLine } from "@remixicon/react"
 import { MasonLogo } from "@/components/mason-logo"
 import { motion } from "framer-motion"
 import { useRouter } from "next/navigation"
+import { useEffect } from "react"
 import styles from "./page.module.css"
 
 const ease = [0.16, 1, 0.3, 1] as const
@@ -18,13 +19,21 @@ const enter = (delay: number) => ({
 export default function Page() {
   const router = useRouter()
 
+  // Starting from the landing page → reset any AWS connection state from
+  // a previous demo run.
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem("mason_aws_account")
+    } catch {}
+  }, [])
+
   return (
     <main className={styles.root}>
       <DotGridInfraBg />
 
       <div className={styles.hero}>
         <motion.div {...enter(0)}>
-          <MasonLogo className={`${styles.heroLogo} text-foreground`} />
+          <MasonLogo className={`${styles.heroLogo} text-primary`} />
         </motion.div>
 
         <motion.h1 className={styles.heroHeading} {...enter(0.1)}>
@@ -39,7 +48,6 @@ export default function Page() {
 
         <motion.div {...enter(0.35)}>
           <Button
-            size="lg"
             className={styles.heroCta}
             onClick={() => router.push("/auth")}
           >

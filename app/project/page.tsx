@@ -1,7 +1,7 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
 import { SandboxNavbar } from "@/components/sandbox-navbar"
+import { SidebarNav, type SidebarNavItem } from "@/components/sidebar-nav"
 import { OverviewTab } from "./_views/overview"
 import { ResourcesTab } from "./_views/resources"
 import { MonitoringTab } from "./_views/monitoring"
@@ -10,7 +10,7 @@ import { DeploymentsTab } from "./_views/deployments"
 import { LogsTab } from "./_views/logs"
 import { SettingsTab } from "./_views/settings"
 import { getAppById } from "@/lib/data/apps"
-import { getInsights } from "@/lib/data/mock-insights"
+import type { Deployment } from "@/lib/data/mock-deployments"
 import { motion } from "framer-motion"
 import {
   BarChart3,
@@ -24,11 +24,11 @@ import {
 import { useRouter, useSearchParams } from "next/navigation"
 import { type Resource } from "@/lib/data/apps"
 import { MobileGate } from "@/components/mobile-gate"
-import React, { Suspense, useMemo, useState } from "react"
+import React, { Suspense, useEffect, useMemo, useState } from "react"
 
 type TabKey = "overview" | "resources" | "monitoring" | "insights" | "deployments" | "logs" | "settings"
 
-const navItems: { key: TabKey; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+const navItems: SidebarNavItem<TabKey>[] = [
   { key: "overview", label: "Overview", icon: LayoutDashboard },
   { key: "resources", label: "Resources", icon: Boxes },
   { key: "monitoring", label: "Monitoring", icon: BarChart3 },
@@ -38,31 +38,66 @@ const navItems: { key: TabKey; label: string; icon: React.ComponentType<{ classN
   { key: "settings", label: "Settings", icon: Settings },
 ]
 
-function ProjectContent() {
+function ProjectContent({
+  activeTab,
+  setActiveTab,
+}: {
+  activeTab: TabKey
+  setActiveTab: (next: TabKey) => void
+}) {
   const searchParams = useSearchParams()
   const router = useRouter()
   const appId = searchParams.get("app") ?? "todo"
   const baseApp = getAppById(appId)
 
-  // Use resources from deploy flow if available
-  const [appResources] = useState<Resource[]>(() => {
-    try {
-      const stored = sessionStorage.getItem("mason_project_resources")
-      if (stored) {
-        sessionStorage.removeItem("mason_project_resources")
-        return JSON.parse(stored)
-      }
-    } catch {}
+  // Resources from deploy flow are picked up only on the initial mount;
+  // switching apps via the breadcrumb dropdown should re-derive from the
+  // newly selected app's data.
+  const appResources = useMemo<Resource[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const stored = sessionStorage.getItem("mason_project_resources")
+        if (stored) {
+          sessionStorage.removeItem("mason_project_resources")
+          return JSON.parse(stored)
+        }
+      } catch {}
+    }
     return baseApp?.resources ?? []
-  })
+    // baseApp is recomputed when appId changes — that's our trigger.
+  }, [baseApp])
 
   const app = baseApp ? { ...baseApp, resources: appResources } : null
-  const [activeTab, setActiveTab] = useState<TabKey>("resources")
+  const [awsAccount, setAwsAccount] = useState<string | undefined>(undefined)
+  useEffect(() => {
+    try {
+      const stored = sessionStorage.getItem("mason_aws_account")
+      if (stored === "Davi") {
+        sessionStorage.setItem("mason_aws_account", "davi-prod")
+        setAwsAccount("davi-prod")
+      } else if (stored) {
+        setAwsAccount(stored)
+      }
+    } catch {}
+  }, [])
+  const [resourceFocus, setResourceFocus] = useState<{ id: string; tab?: string; nonce: number } | null>(null)
 
-  const openInsightsCount = useMemo(() => {
-    if (!app) return 0
-    return getInsights(app).filter((i) => i.status === "open").length
-  }, [app])
+  // Staged config edits — lifted out of ResourcesTab so the pending-changes
+  // indicator and plan screen are available across every project tab.
+  const [stagedChanges, setStagedChanges] = useState<Record<string, Record<string, string | boolean>>>({})
+  const [stagedAt, setStagedAt] = useState<Record<string, Record<string, number>>>({})
+  const [stagedAdditions, setStagedAdditions] = useState<string[]>([])
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const [extraDeployments, setExtraDeployments] = useState<Deployment[]>([])
+
+  const appendDeployment = (d: Deployment) => setExtraDeployments((prev) => [d, ...prev])
+
+  const stagedFieldCount = useMemo(
+    () =>
+      Object.values(stagedChanges).reduce((sum, edits) => sum + Object.keys(edits).length, 0) +
+      stagedAdditions.length,
+    [stagedChanges, stagedAdditions],
+  )
 
   if (!app) {
     router.replace("/demo")
@@ -73,7 +108,16 @@ function ProjectContent() {
     <MobileGate>
     <main className="flex h-svh flex-col overflow-hidden">
       <div className="flex h-full flex-col">
-      <SandboxNavbar appName={app.name} deployed />
+      <SandboxNavbar
+        appName={app.name}
+        deployed
+        awsAccount={awsAccount}
+        pendingChanges={stagedFieldCount}
+        onReviewChanges={() => {
+          if (activeTab !== "resources") setActiveTab("resources")
+          setReviewOpen(true)
+        }}
+      />
       <div className="flex min-h-0 flex-1">
         <motion.div
           data-slot="dashboard"
@@ -82,45 +126,47 @@ function ProjectContent() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, ease: "easeOut" }}
         >
-          {/* Sidebar */}
-          <nav data-slot="sidebar" className="flex w-52 shrink-0 flex-col gap-0.5 border-r border-border/50 px-2 py-2">
-            {navItems.map((item) => (
-              <button
-                key={item.key}
-                className={`relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition-colors ${
-                  activeTab === item.key ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
-                onClick={() => setActiveTab(item.key)}
-              >
-                {activeTab === item.key && (
-                  <motion.div
-                    layoutId="sidebar-active-bg"
-                    className="absolute inset-0 rounded-md border border-border/50 bg-secondary"
-                    transition={{ type: "spring", stiffness: 500, damping: 35 }}
-                  />
-                )}
-                <span className="relative flex items-center gap-2">
-                  <item.icon className="size-4" />
-                  {item.label}
-                  {item.key === "insights" && openInsightsCount > 0 && (
-                    <span className="rounded-full bg-card-foreground/10 px-2 py-0.5 text-[10px] tabular-nums text-foreground/70">
-                      {openInsightsCount}
-                    </span>
-                  )}
-                </span>
-              </button>
-            ))}
-          </nav>
+          <SidebarNav
+            items={navItems}
+            activeKey={activeTab}
+            onSelect={setActiveTab}
+            layoutId="project-sidebar-active-indicator"
+          />
 
-          {/* Main content area */}
+          {/* Main content area. App-level remount happens at the
+              ProjectContentRouter wrapper; tabs swap freely inside. */}
           <div data-slot="main-content" className="flex min-h-0 min-w-0 flex-1 flex-col">
             {activeTab === "overview" && <OverviewTab app={app} onNavigate={(tab) => setActiveTab(tab as TabKey)} />}
-            {activeTab === "monitoring" && <MonitoringTab app={app} />}
+            {activeTab === "monitoring" && (
+              <MonitoringTab
+                app={app}
+                onOpenResource={(id) => {
+                  setResourceFocus({ id, tab: "metrics", nonce: Date.now() })
+                  setActiveTab("resources")
+                }}
+              />
+            )}
             {activeTab === "insights" && <InsightsTab app={app} />}
-            {activeTab === "deployments" && <DeploymentsTab app={app} />}
+            {activeTab === "deployments" && <DeploymentsTab app={app} extraDeployments={extraDeployments} />}
             {activeTab === "logs" && <LogsTab app={app} />}
             {activeTab === "settings" && <SettingsTab app={app} />}
-            <ResourcesTab app={app} appId={appId} isActive={activeTab === "resources"} />
+            <ResourcesTab
+              app={app}
+              appId={appId}
+              isActive={activeTab === "resources"}
+              focus={resourceFocus}
+              onFocusConsumed={() => setResourceFocus(null)}
+              stagedChanges={stagedChanges}
+              setStagedChanges={setStagedChanges}
+              stagedAt={stagedAt}
+              setStagedAt={setStagedAt}
+              stagedAdditions={stagedAdditions}
+              setStagedAdditions={setStagedAdditions}
+              reviewOpen={reviewOpen}
+              setReviewOpen={setReviewOpen}
+              awsAccount={awsAccount}
+              onDeploymentApplied={appendDeployment}
+            />
           </div>
         </motion.div>
       </div>
@@ -130,10 +176,27 @@ function ProjectContent() {
   )
 }
 
+function ProjectContentRouter() {
+  const searchParams = useSearchParams()
+  const appId = searchParams.get("app") ?? "todo"
+  // activeTab is owned by the router (above the appId-keyed remount) so it
+  // persists when the user switches apps via the breadcrumb dropdown.
+  // Everything else (layout pass, selections, animations) resets cleanly
+  // because ProjectContent itself is keyed on appId.
+  const [activeTab, setActiveTab] = useState<TabKey>("resources")
+  return (
+    <ProjectContent
+      key={appId}
+      activeTab={activeTab}
+      setActiveTab={setActiveTab}
+    />
+  )
+}
+
 export default function ProjectPage() {
   return (
     <Suspense>
-      <ProjectContent />
+      <ProjectContentRouter />
     </Suspense>
   )
 }

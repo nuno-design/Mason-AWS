@@ -99,10 +99,22 @@ const OUTER_SIZE = CARD_SIZE + SELECTION_GAP * 2
 const HANDLE_SIZE = 5
 const DOT_SPACING = 28
 
-export function DotGridInfraBg() {
+export function DotGridInfraBg({
+  centerDeadZone,
+}: {
+  /** Push out nodes that fall inside this rectangle centered on the viewport center */
+  centerDeadZone?: { width: number; height: number }
+} = {}) {
   const containerRef = useRef<HTMLDivElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
-  const [nodes, setNodes] = useState<NodeData[]>(INITIAL_NODES)
+  const initialNodes = centerDeadZone
+    ? INITIAL_NODES.filter(
+        (n) =>
+          Math.abs(n.x) > centerDeadZone.width / 2 ||
+          Math.abs(n.y) > centerDeadZone.height / 2,
+      )
+    : INITIAL_NODES
+  const [nodes, setNodes] = useState<NodeData[]>(initialNodes)
   const panRef = useRef({ x: 0, y: 0 })
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const isPanning = useRef(false)
@@ -228,10 +240,10 @@ export function DotGridInfraBg() {
     if (!ctx) return
 
     const baseRadius = 0.8
-    const maxRadius = 1.3
-    const influenceRadius = 250
-    const riseSpeed = 0.12
-    const decaySpeed = 0.03
+    const maxRadius = 1.2
+    const influenceRadius = 260
+    const riseSpeed = 0.18
+    const decaySpeed = 0.05
 
     // Resolve foreground color for dot rendering (same as dot-grid-bg)
     let dotColor = "255, 255, 255"
@@ -300,22 +312,22 @@ export function DotGridInfraBg() {
             target = Math.max(0, 1 - dist / influenceRadius)
           }
 
-          // Ripple contribution
+          // Ripple contribution — softened: narrower ring, slower travel, shorter fade
           let rippleIntensity = 0
           for (const ripple of ripplesRef.current) {
             const age = (now - ripple.birth) / 1000
-            const rippleRadius = age * maxDist * 0.7
-            const ringWidth = 140
+            const rippleRadius = age * maxDist * 0.4
+            const ringWidth = 70
             const dx = x - ripple.cx
             const dy = y - ripple.cy
             const dist = Math.sqrt(dx * dx + dy * dy)
             const distFromRing = Math.abs(dist - rippleRadius)
-            const fade = Math.max(0, 1 - age / 2.5)
+            const fade = Math.max(0, 1 - age / 1.4)
             const ring = Math.max(0, 1 - distFromRing / ringWidth)
             rippleIntensity = Math.max(rippleIntensity, ring * fade)
           }
 
-          const combinedTarget = Math.min(1, target + rippleIntensity)
+          const combinedTarget = Math.min(1, target + rippleIntensity * 0.3)
 
           // Lerp heat
           const prev = heat[i]
@@ -329,8 +341,11 @@ export function DotGridInfraBg() {
           if (delta > maxDelta) maxDelta = delta
 
           const t = heat[i] < 0.001 ? 0 : heat[i]
-          const radius = baseRadius + t * (maxRadius - baseRadius)
-          const alpha = 0.06 + t * 0.14
+          // Smoothstep so the spotlight has a soft glowing core instead of a
+          // hard disc of bright dots.
+          const eased = t * t * (3 - 2 * t)
+          const radius = baseRadius + eased * (maxRadius - baseRadius)
+          const alpha = 0.06 + eased * 0.55
 
           ctx!.beginPath()
           ctx!.arc(x, y, radius, 0, Math.PI * 2)
@@ -523,7 +538,7 @@ export function DotGridInfraBg() {
                 onMouseDown={(e) => handleNodeMouseDown(e, node.id)}
               >
                 {/* Outer selection border */}
-                <div className="absolute inset-0 rounded-[3px] border border-muted-foreground/15 transition-colors duration-150 group-hover/node:border-muted-foreground/35" />
+                <div className="absolute inset-0 rounded-sm border border-border transition-colors duration-150 group-hover/node:border-muted-foreground/30" />
 
                 {/* Corner handles */}
                 {[
@@ -534,14 +549,14 @@ export function DotGridInfraBg() {
                 ].map((pos, i) => (
                   <span
                     key={i}
-                    className="absolute border border-muted-foreground/20 bg-background transition-colors duration-150 group-hover/node:border-muted-foreground/45"
+                    className="absolute border border-border bg-background bg-clip-padding transition-colors duration-150 group-hover/node:border-muted-foreground/30"
                     style={{ width: HANDLE_SIZE, height: HANDLE_SIZE, ...pos }}
                   />
                 ))}
 
                 {/* Inner card with icon */}
                 <div
-                  className="absolute flex items-center justify-center rounded-[3px] border border-border/40 bg-card transition-all duration-150 group-hover/node:border-muted-foreground/30 group-hover/node:bg-muted"
+                  className="absolute flex items-center justify-center rounded-sm border border-border bg-card bg-clip-padding transition-all duration-150 group-hover/node:border-muted-foreground/30 group-hover/node:bg-muted"
                   style={{
                     top: SELECTION_GAP,
                     left: SELECTION_GAP,
@@ -553,7 +568,7 @@ export function DotGridInfraBg() {
                 </div>
 
                 {/* Label */}
-                <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] text-muted-foreground/35 transition-colors duration-150 group-hover/node:text-muted-foreground/60" style={{ top: OUTER_SIZE + 5 }}>
+                <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-sm text-muted-foreground/35 transition-colors duration-150 group-hover/node:text-muted-foreground/60" style={{ top: OUTER_SIZE + 5 }}>
                   {node.label}
                 </span>
               </div>
