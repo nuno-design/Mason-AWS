@@ -109,8 +109,8 @@ export function MonitoringTab({
  </div>
  </div>
 
- <div className="overflow-hidden rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
- <div className="grid grid-cols-[1.4fr_0.7fr_1.6fr_0.8fr_auto] items-center gap-4 border-b border-border p-2.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+ <div>
+ <div className="grid grid-cols-[1.4fr_0.7fr_1.6fr_0.8fr_auto] items-center gap-4 border-b border-separator p-2.5 text-[11px] uppercase tracking-wider text-muted-foreground">
  <span>Resource</span>
  <span>Status</span>
  <span>Headline metric</span>
@@ -138,7 +138,7 @@ export function MonitoringTab({
  key={r.id}
  type="button"
  onClick={() => setSelectedId(isSelected ? null : r.id)}
- className={`grid w-full grid-cols-[1.4fr_0.7fr_1.6fr_0.8fr_auto] cursor-pointer items-center gap-4 border-b border-border p-3 text-left transition-colors last:border-b-0 ${
+ className={`grid w-full grid-cols-[1.4fr_0.7fr_1.6fr_0.8fr_auto] cursor-pointer items-center gap-4 border-b border-separator px-2 py-3 text-left transition-colors last:border-b-0 ${
  isSelected ? "bg-muted" : "hover:bg-muted"
  }`}
  initial={{ opacity: 0, y: 4 }}
@@ -155,7 +155,7 @@ export function MonitoringTab({
  </div>
  </div>
  <div className="flex items-center gap-1.5">
- <span className={`size-2 rounded-full ${statusDotClass(health?.status ?? "healthy")}`} />
+ <span className={`size-1.5 rounded-full ${statusDotClass(health?.status ?? "healthy")}`} />
  <span className="text-sm">{statusLabel(health?.status ?? "healthy")}</span>
  </div>
  <div className="grid grid-cols-[1fr_96px] items-center gap-3">
@@ -199,7 +199,7 @@ export function MonitoringTab({
  animate={{ width: panelWidth, opacity: 1 }}
  exit={{ width: 0, opacity: 0 }}
  transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
- className="sticky top-0 h-full shrink-0 overflow-hidden border-l border-border bg-background"
+ className="sticky top-0 h-full shrink-0 overflow-hidden border-l border-separator bg-background"
  >
  <button
  aria-label="Resize panel"

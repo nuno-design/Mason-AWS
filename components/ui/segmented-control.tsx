@@ -32,7 +32,7 @@ export function SegmentedControl({
 			value={value}
 			onValueChange={(v) => v && onChange(v)}
 			spacing={2}
-			className="self-start gap-0.5 rounded-md border border-border bg-muted bg-clip-padding p-[1px] shadow-xs"
+			className="self-start gap-0.5 rounded-md border border-border bg-muted bg-clip-padding p-0 shadow-xs"
 		>
 			{options.map((o) => {
 				const active = value === o.value

@@ -211,7 +211,7 @@ function FaqRow({
  last?: boolean
 }) {
  return (
- <Collapsible className={last ? "" : "border-b border-border"}>
+ <Collapsible className={last ? "" : "border-b border-separator"}>
  <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 py-3 text-left text-sm text-muted-foreground transition-colors hover:text-foreground">
  <span className="flex items-center gap-2 text-foreground">
  <span className="">{question}</span>

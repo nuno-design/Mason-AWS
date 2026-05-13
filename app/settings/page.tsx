@@ -115,7 +115,7 @@ function SettingsContent() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, ease: "easeOut" }}
         >
-          <aside className="flex w-56 shrink-0 flex-col gap-1 border-r border-border p-2">
+          <aside className="flex w-56 shrink-0 flex-col gap-1 border-r border-separator p-2">
             <button
               type="button"
               onClick={handleBack}

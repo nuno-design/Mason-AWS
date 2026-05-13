@@ -34,7 +34,7 @@ export function SandboxNavbar({
  const router = useRouter()
 
  return (
- <header className="sticky top-0 z-30 h-12 border-b border-border bg-background px-4">
+ <header className="sticky top-0 z-30 h-12 border-b border-separator bg-background px-4">
  <div className="flex h-full items-center justify-between">
  <div className="flex items-center gap-3">
  <button

@@ -31,7 +31,7 @@ export function VariantC() {
             </p>
           </motion.div>
 
-          <ul className="border-t border-border">
+          <ul className="border-t border-separator">
             {demoCards.map((app, i) => (
               <motion.li
                 key={app.id}
@@ -42,7 +42,7 @@ export function VariantC() {
                   ease: variantEase,
                   delay: 0.1 + i * 0.07,
                 }}
-                className="border-b border-border"
+                className="border-b border-separator"
               >
                 <button
                   type="button"

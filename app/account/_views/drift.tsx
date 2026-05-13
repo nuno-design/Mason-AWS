@@ -118,7 +118,7 @@ export function DriftTab() {
  {items.length} drifted
  </Badge>
  </div>
- <div className="divide-y divide-border rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
+ <div className="divide-y divide-separator border-t border-separator">
  {items.map((item) => (
  <DriftRow key={item.id} item={item} />
  ))}
@@ -150,7 +150,7 @@ function DriftRow({ item }: { item: DriftItem }) {
 
  return (
  <Collapsible open={open} onOpenChange={setOpen}>
- <CollapsibleTrigger className="grid w-full grid-cols-[auto_1fr_auto_auto_auto] items-center gap-3 p-3 text-left text-sm transition-colors hover:bg-muted/30">
+ <CollapsibleTrigger className="grid w-full grid-cols-[auto_1fr_auto_auto_auto] items-center gap-3 px-2 py-3 text-left text-sm transition-colors hover:bg-muted/30">
  <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-card bg-clip-padding">
  <TypeIcon className="size-4 text-primary" />
  </div>
@@ -169,7 +169,7 @@ function DriftRow({ item }: { item: DriftItem }) {
  <ChevronDown className={`size-3.5 text-muted-foreground transition-transform ${open ? "" : "-rotate-90"}`} />
  </CollapsibleTrigger>
  <CollapsibleContent>
- <div className="border-t border-border bg-muted/10 p-3">
+ <div className="border-t border-separator bg-muted/10 p-3">
  <div className="overflow-hidden rounded-lg border border-border shadow-sm font-mono text-xs">
  <div className="flex items-start gap-2 border-l-2 border-red-500/60 bg-red-500/10 p-1.5 text-red-700 dark:text-red-200">
  <span className="select-none text-red-600 dark:text-red-400">−</span>

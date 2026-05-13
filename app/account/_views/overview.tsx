@@ -11,7 +11,6 @@ import {
  COMPLIANCE_FINDINGS,
  DRIFT_ITEMS,
  ORPHANS,
- ORPHANS_TOTAL_COUNT,
  ORPHANS_TOTAL_RECLAIMABLE,
  PERFORMANCE_FINDINGS,
  RELIABILITY_FINDINGS,
@@ -20,9 +19,7 @@ import {
 import {
  MOCK_COST_FINDINGS,
  MOCK_SCAN_REGIONS_FOUND,
- MOCK_SCAN_REGIONS_TOTAL,
  MOCK_SCAN_SAVINGS_POTENTIAL,
- MOCK_SCAN_SECURITY_FINDINGS,
  MOCK_SCAN_TOTAL,
  MOCK_SCAN_TOTAL_MONTHLY_COST,
  MOCK_SECURITY_FINDINGS,
@@ -30,13 +27,11 @@ import {
 import { motion } from "framer-motion"
 import {
  Activity,
- AppWindow,
  ArrowRight,
  Box,
  CheckCircle2,
  ChevronRight,
  CircleDollarSign,
- Clock,
  Cloud,
  Gauge,
  GitCompareArrows,
@@ -46,7 +41,6 @@ import {
  Shield,
  ShieldCheck,
  Sparkles,
- TrendingDown,
  TriangleAlert,
  UserPlus,
  Wrench,
@@ -74,23 +68,68 @@ const eventIcon: Record<string, React.ComponentType<{ className?: string }>> = {
 export function OverviewTab({ onNavigate }: { onNavigate?: (tab: string) => void }) {
  const router = useRouter()
  const apps = getDaviApps()
- const topInsights = [
+ const allInsights = [
  ...MOCK_SECURITY_FINDINGS.map((f) => ({ ...f, category: "security" as const })),
  ...MOCK_COST_FINDINGS.map((f) => ({ ...f, category: "cost" as const })),
  ...RELIABILITY_FINDINGS.map((f) => ({ ...f, category: "reliability" as const })),
  ...PERFORMANCE_FINDINGS.map((f) => ({ ...f, category: "performance" as const })),
  ...COMPLIANCE_FINDINGS.map((f) => ({ ...f, category: "compliance" as const })),
- ]
- .sort((a, b) =>
+ ].sort((a, b) =>
  a.severity === b.severity ? 0 : a.severity === "high" ? -1 : b.severity === "high" ? 1 : a.severity === "medium" ? -1 : 1,
  )
- .slice(0, 5)
 
  const driftByApp = apps
  .map((a) => ({ app: a, items: DRIFT_ITEMS.filter((d) => d.appId === a.id) }))
  .filter((g) => g.items.length > 0)
 
  const quotasNearLimit = SERVICE_QUOTAS.filter((q) => q.used / q.limit >= 0.8)
+
+ const openIssuesCount = DRIFT_ITEMS.length + allInsights.length + ORPHANS.length
+
+ // Unified action list — replaces separate Drift, Orphans, and Top Insights cards
+ type Attention = {
+ id: string
+ icon: React.ComponentType<{ className?: string }>
+ title: string
+ detail: string
+ severity: "high" | "medium" | "low"
+ actionLabel: string
+ onAction?: () => void
+ }
+ const attentionItems: Attention[] = [
+ ...driftByApp.map((g) => ({
+ id: `drift-${g.app.id}`,
+ icon: GitCompareArrows,
+ title: `Drift in ${g.app.name}`,
+ detail: `${g.items.length} resource${g.items.length === 1 ? "" : "s"} differ from spec`,
+ severity: (g.items.length >= 2 ? "high" : "medium") as "high" | "medium",
+ actionLabel: "Review",
+ onAction: () => onNavigate?.("drift"),
+ })),
+ ...allInsights.map((ins) => ({
+ id: ins.id,
+ icon: categoryIcon(ins.category),
+ title: ins.title,
+ detail: ins.detail,
+ severity: ins.severity as "high" | "medium" | "low",
+ actionLabel: "Fix",
+ onAction: () => onNavigate?.("insights"),
+ })),
+ ...ORPHANS.slice(0, 2).map((o) => ({
+ id: `orphan-${o.id}`,
+ icon: Sparkles,
+ title: `${o.count} ${o.label.toLowerCase()}`,
+ detail: o.monthlyCost > 0 ? `$${o.monthlyCost}/mo reclaimable` : "Cleanup opportunity",
+ severity: (o.monthlyCost > 50 ? "medium" : "low") as "medium" | "low",
+ actionLabel: "Clean up",
+ onAction: () => onNavigate?.("insights"),
+ })),
+ ]
+ .sort((a, b) => {
+ const rank = (s: string) => (s === "high" ? 0 : s === "medium" ? 1 : 2)
+ return rank(a.severity) - rank(b.severity)
+ })
+ .slice(0, 6)
 
  return (
  <div className="relative flex-1 overflow-y-auto">
@@ -123,34 +162,33 @@ export function OverviewTab({ onNavigate }: { onNavigate?: (tab: string) => void
  </div>
  </div>
 
- {/* Hero stat strip */}
- <div className="mb-3 grid grid-cols-3 gap-3">
- <StatTile icon={Box} value={MOCK_SCAN_TOTAL} label="Resources" sub={`${MOCK_SCAN_REGIONS_FOUND}/${MOCK_SCAN_REGIONS_TOTAL} regions`} />
+ {/* Hero KPIs — 3 stats, not 6 */}
+ <div className="mb-7 grid grid-cols-3 gap-3">
  <StatTile
- icon={GitCompareArrows}
- value={DRIFT_ITEMS.length}
- label="Resources drifted"
- sub={`${driftByApp.length} apps affected`}
- onClick={() => onNavigate?.("drift")}
+ icon={Box}
+ value={MOCK_SCAN_TOTAL}
+ label="Resources"
+ sub={`${MOCK_SCAN_REGIONS_FOUND} regions · ${apps.length} apps`}
  />
  <StatTile
- icon={Sparkles}
- value={ORPHANS_TOTAL_COUNT}
- label="Orphaned resources"
+ icon={CircleDollarSign}
+ value={MOCK_SCAN_TOTAL_MONTHLY_COST}
+ prefix="$"
+ label="Monthly spend"
+ sub={`$${MOCK_SCAN_SAVINGS_POTENTIAL.toLocaleString()} potential savings`}
+ />
+ <StatTile
+ icon={TriangleAlert}
+ value={openIssuesCount}
+ label="Open issues"
  sub={`${compactCurrency(ORPHANS_TOTAL_RECLAIMABLE)}/mo reclaimable`}
  onClick={() => onNavigate?.("insights")}
  />
- </div>
- <div className="mb-7 grid grid-cols-3 gap-3">
- <StatTile icon={CircleDollarSign} value={MOCK_SCAN_TOTAL_MONTHLY_COST} prefix="$" label="Monthly spend" sub="Estimated, last 30d" />
- <StatTile icon={TrendingDown} value={MOCK_SCAN_SAVINGS_POTENTIAL} prefix="$" label="Savings potential" sub="From cost insights" />
- <StatTile icon={Shield} value={MOCK_SCAN_SECURITY_FINDINGS} label="Security findings" sub="Open" />
  </div>
 
  {/* Apps in this account */}
  <Card>
  <CardHeader
- icon={AppWindow}
  label="Apps in this account"
  right={
  <button
@@ -162,14 +200,14 @@ export function OverviewTab({ onNavigate }: { onNavigate?: (tab: string) => void
  </button>
  }
  />
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  {apps.map((app, i) => {
  const driftCount = DRIFT_ITEMS.filter((d) => d.appId === app.id).length
  return (
  <motion.button
  key={app.id}
  onClick={() => router.push(`/project?app=${app.id}`)}
- className="group grid w-full grid-cols-[1fr_auto_auto_auto_auto] items-center gap-4 p-3 text-left text-sm transition-colors hover:bg-muted/30"
+ className="group grid w-full grid-cols-[1fr_auto_auto_auto_auto] items-center gap-4 px-2 py-3 text-left text-sm transition-colors hover:bg-muted/30"
  initial={{ opacity: 0, y: 4 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.25, ease: "easeOut", delay: i * 0.04 }}
@@ -203,22 +241,21 @@ export function OverviewTab({ onNavigate }: { onNavigate?: (tab: string) => void
  In sync
  </Badge>
  )}
- <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+ <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
  </motion.button>
  )
  })}
  </div>
  </Card>
 
- <div className="mt-3 grid grid-cols-2 gap-3">
- {/* Drift summary */}
+ {/* Needs your attention — unified action list (drift + insights + orphans) */}
+ <div className="mt-10">
  <Card>
  <CardHeader
- icon={GitCompareArrows}
- label="Drift detection"
+ label="Needs your attention"
  right={
  <button
- onClick={() => onNavigate?.("drift")}
+ onClick={() => onNavigate?.("insights")}
  className="flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
  >
  View all
@@ -228,102 +265,17 @@ export function OverviewTab({ onNavigate }: { onNavigate?: (tab: string) => void
  badge={
  <Badge variant="outline" className="gap-1.5 text-xs">
  <span className="size-1.5 rounded-full bg-orange-500" />
- {DRIFT_ITEMS.length} drifted
+ {openIssuesCount} open
  </Badge>
  }
  />
- <div className="divide-y divide-border">
- {driftByApp.map((g) => (
- <div key={g.app.id} className="flex items-center justify-between p-2.5 text-sm">
- <div className="flex items-center gap-2">
- <span>{g.app.name}</span>
- <span className="text-sm text-muted-foreground">· {g.items.length} resource{g.items.length === 1 ? "" : "s"}</span>
- </div>
- <Button
- variant="secondary"
- size="xs"
- onClick={() => onNavigate?.("drift")}
- >
- Review
- </Button>
- </div>
- ))}
- </div>
- <div className="border-t border-border p-3">
- <Button variant="secondary" size="sm">
- <Wrench className="size-3" />
- Reconcile all
- </Button>
- </div>
- </Card>
-
- {/* Hygiene & orphans */}
- <Card>
- <CardHeader
- icon={Sparkles}
- label="Hygiene & orphans"
- right={
- <button
- onClick={() => onNavigate?.("insights")}
- className="flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
- >
- View all
- <ArrowRight className="size-3" />
- </button>
- }
- badge={
- <span className="text-sm tabular-nums text-muted-foreground">
- {compactCurrency(ORPHANS_TOTAL_RECLAIMABLE)}/mo reclaimable
- </span>
- }
- />
- <div className="divide-y divide-border">
- {ORPHANS.slice(0, 5).map((o) => (
- <div key={o.id} className="flex items-center justify-between p-2.5 text-sm">
- <span className="truncate">{o.label}</span>
- <div className="flex items-center gap-3 shrink-0">
- <span className="text-sm tabular-nums text-muted-foreground">{o.count}</span>
- {o.monthlyCost > 0 && (
- <span className="text-sm tabular-nums text-muted-foreground">
- ${o.monthlyCost}/mo
- </span>
- )}
- </div>
- </div>
- ))}
- </div>
- <div className="border-t border-border p-3">
- <Button variant="secondary" size="sm">
- <Wrench className="size-3" />
- Clean up orphans
- </Button>
- </div>
- </Card>
- </div>
-
- {/* Open insights */}
- <div className="mt-3">
- <Card>
- <CardHeader
- icon={Zap}
- label="Top insights"
- right={
- <button
- onClick={() => onNavigate?.("insights")}
- className="flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
- >
- View all
- <ArrowRight className="size-3" />
- </button>
- }
- />
- <div className="divide-y divide-border">
- {topInsights.map((ins, i) => {
- const Icon = categoryIcon(ins.category)
+ <div className="divide-y divide-separator">
+ {attentionItems.map((item, i) => {
+ const Icon = item.icon
  return (
  <motion.div
- key={ins.id}
- className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-3 p-2.5 text-sm"
+ key={item.id}
+ className="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-2 py-3 text-sm"
  initial={{ opacity: 0, y: 4 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.25, ease: "easeOut", delay: i * 0.03 }}
@@ -332,12 +284,11 @@ export function OverviewTab({ onNavigate }: { onNavigate?: (tab: string) => void
  <Icon className="size-4 text-primary" />
  </div>
  <div className="min-w-0">
- <p className="truncate text-sm">{ins.title}</p>
- <p className="mt-0.5 truncate text-xs text-muted-foreground">{ins.detail}</p>
+ <p className="truncate text-sm">{item.title}</p>
+ <p className="mt-0.5 truncate text-xs text-muted-foreground">{item.detail}</p>
  </div>
- <Button variant="secondary" size="xs" onClick={() => onNavigate?.("insights")}>
- <Wrench className="size-3" />
- Fix
+ <Button variant="secondary" size="xs" onClick={item.onAction}>
+ {item.actionLabel}
  </Button>
  </motion.div>
  )
@@ -346,53 +297,22 @@ export function OverviewTab({ onNavigate }: { onNavigate?: (tab: string) => void
  </Card>
  </div>
 
- {/* Service quotas & health */}
- <div className="mt-3 grid grid-cols-2 gap-3">
- <Card>
- <CardHeader icon={Gauge} label="Service quotas" />
- <div className="divide-y divide-border">
- {quotasNearLimit.map((q) => {
- const pct = Math.round((q.used / q.limit) * 100)
- return (
- <div key={q.id} className="p-3">
- <div className="flex items-center justify-between text-sm">
- <span>
- <span className="text-muted-foreground">{q.service}</span> · {q.label}
- </span>
- <span className="text-sm tabular-nums text-muted-foreground">
- {q.used.toLocaleString()} / {q.limit.toLocaleString()}
- </span>
- </div>
- <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
- <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
- </div>
- </div>
- )
- })}
- {quotasNearLimit.length === 0 && (
- <div className="p-6 text-center text-sm text-muted-foreground">
- All quotas comfortably below 80%.
- </div>
- )}
- </div>
- </Card>
-
+ {/* AWS Health — full-width, only when there's an event */}
+ {AWS_HEALTH_EVENTS.length > 0 && (
+ <div className="mt-10">
  <Card>
  <CardHeader
- icon={Cloud}
  label="AWS Health"
  badge={
- AWS_HEALTH_EVENTS.length > 0 ? (
  <Badge variant="outline" className="gap-1.5 text-xs">
  <span className="size-1.5 rounded-full bg-orange-500" />
  {AWS_HEALTH_EVENTS.filter((e) => e.status === "open").length} active
  </Badge>
- ) : null
  }
  />
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  {AWS_HEALTH_EVENTS.map((e) => (
- <div key={e.id} className="p-3 text-sm">
+ <div key={e.id} className="px-2 py-3 text-sm">
  <div className="flex items-center justify-between">
  <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
  {e.service} · {e.region}
@@ -408,12 +328,41 @@ export function OverviewTab({ onNavigate }: { onNavigate?: (tab: string) => void
  </div>
  </Card>
  </div>
+ )}
+
+ {/* Service quotas — full-width, only when something's near limit */}
+ {quotasNearLimit.length > 0 && (
+ <div className="mt-10">
+ <Card>
+ <CardHeader label="Service quotas near limit" />
+ <div className="divide-y divide-separator">
+ {quotasNearLimit.map((q) => {
+ const pct = Math.round((q.used / q.limit) * 100)
+ return (
+ <div key={q.id} className="px-2 py-3">
+ <div className="flex items-center justify-between text-sm">
+ <span>
+ <span className="text-muted-foreground">{q.service}</span> · {q.label}
+ </span>
+ <span className="text-sm tabular-nums text-muted-foreground">
+ {q.used.toLocaleString()} / {q.limit.toLocaleString()}
+ </span>
+ </div>
+ <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+ <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
+ </div>
+ </div>
+ )
+ })}
+ </div>
+ </Card>
+ </div>
+ )}
 
  {/* Recent activity */}
- <div className="mt-3">
+ <div className="mt-10">
  <Card>
  <CardHeader
- icon={Clock}
  label="Recent activity"
  right={
  <button
@@ -425,13 +374,13 @@ export function OverviewTab({ onNavigate }: { onNavigate?: (tab: string) => void
  </button>
  }
  />
- <div className="divide-y divide-border">
- {ACTIVITY_EVENTS.slice(0, 5).map((e, i) => {
+ <div className="divide-y divide-separator">
+ {ACTIVITY_EVENTS.slice(0, 3).map((e, i) => {
  const Icon = eventIcon[e.type] ?? Activity
  return (
  <motion.div
  key={e.id}
- className="grid grid-cols-[auto_1fr_auto] items-center gap-3 p-2.5 text-sm"
+ className="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-1.5 py-2.5 text-sm"
  initial={{ opacity: 0, y: 4 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.25, ease: "easeOut", delay: i * 0.03 }}
@@ -508,27 +457,22 @@ function StatTile({
 }
 
 function Card({ children }: { children: React.ReactNode }) {
- return <div className="rounded-lg border border-border bg-card bg-clip-padding shadow-sm">{children}</div>
+ return <div>{children}</div>
 }
 
 function CardHeader({
- icon: Icon,
  label,
  right,
  badge,
 }: {
- icon: React.ComponentType<{ className?: string }>
  label: string
  right?: React.ReactNode
  badge?: React.ReactNode
 }) {
  return (
- <div className="flex items-center justify-between border-b border-border p-3">
- <div className="flex items-center gap-2">
- <Icon className="size-4 text-muted-foreground" />
- <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
- {label}
- </span>
+ <div className="flex items-center justify-between border-b border-separator px-2 py-3">
+ <div className="flex items-center gap-2.5">
+ <h1 className="text-xl font-normal tracking-tight text-foreground">{label}</h1>
  {badge}
  </div>
  {right}

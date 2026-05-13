@@ -148,8 +148,8 @@ export function OverviewTab({ app, onNavigate }: { app: DemoApp; onNavigate?: (t
 
  {/* Drift Detection */}
  {driftInsight && (
- <div className="col-span-3 rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
- <div className="flex items-center justify-between border-b border-border p-3">
+ <div className="col-span-3">
+ <div className="flex items-center justify-between border-b border-separator py-3">
  <div className="flex items-center gap-2">
  <GitCompareArrows className="size-4 text-muted-foreground" />
  <span className="text-[11px] uppercase tracking-wider text-muted-foreground">Drift Detection</span>
@@ -176,7 +176,7 @@ export function OverviewTab({ app, onNavigate }: { app: DemoApp; onNavigate?: (t
  )}
  </div>
  {driftInsight.status === "open" && (
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  <div className="p-3">
  <div className="mb-3 grid grid-cols-[auto_1fr_auto] items-center gap-3 text-sm">
  <div className="flex items-center gap-2">
@@ -203,8 +203,8 @@ export function OverviewTab({ app, onNavigate }: { app: DemoApp; onNavigate?: (t
  )}
 
  {/* Resource Health */}
- <div className={`rounded-lg border border-border bg-card bg-clip-padding shadow-sm ${openInsights.length === 0 ? "col-span-3" : ""}`}>
- <div className="flex items-center justify-between border-b border-border p-3">
+ <div className={openInsights.length === 0 ? "col-span-3" : ""}>
+ <div className="flex items-center justify-between border-b border-separator py-3">
  <div className="flex items-center gap-1.5">
  <Activity className="size-4 text-muted-foreground" />
  <span className="text-[11px] uppercase tracking-wider text-muted-foreground">Resource Health</span>
@@ -217,12 +217,12 @@ export function OverviewTab({ app, onNavigate }: { app: DemoApp; onNavigate?: (t
  <ArrowRight className="size-3" />
  </button>
  </div>
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  {resourceHealth.map((r, i) => {
  const res = app.resources.find((x) => x.id === r.resourceId)
  const Icon = (res && iconMap[res.icon]) || Box
  return (
- <motion.div key={r.resourceId} className="flex items-center justify-between p-2.5 text-sm"
+ <motion.div key={r.resourceId} className="flex items-center justify-between px-1.5 py-2.5 text-sm"
  initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.25, ease: "easeOut", delay: i * 0.04 }}
  >
@@ -242,8 +242,8 @@ export function OverviewTab({ app, onNavigate }: { app: DemoApp; onNavigate?: (t
 
  {/* Insights — spans 2 cols */}
  {openInsights.length > 0 && (
- <div className="col-span-2 rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
- <div className="flex items-center justify-between border-b border-border p-3">
+ <div className="col-span-2">
+ <div className="flex items-center justify-between border-b border-separator py-3">
  <div className="flex items-center gap-1.5">
  <Zap className="size-4 text-muted-foreground" />
  <span className="text-[11px] uppercase tracking-wider text-muted-foreground">Insights</span>
@@ -256,11 +256,11 @@ export function OverviewTab({ app, onNavigate }: { app: DemoApp; onNavigate?: (t
  <ArrowRight className="size-3" />
  </button>
  </div>
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  {openInsights.slice(0, 5).map((insight, i) => {
  const CatIcon = categoryIcon(insight.category)
  return (
- <motion.div key={insight.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-4 p-2.5"
+ <motion.div key={insight.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-4 px-1.5 py-2.5"
  initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.25, ease: "easeOut", delay: i * 0.04 }}
  >
@@ -286,8 +286,8 @@ export function OverviewTab({ app, onNavigate }: { app: DemoApp; onNavigate?: (t
  )}
 
  {/* Activity — full width */}
- <div className="col-span-3 rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
- <div className="flex items-center justify-between border-b border-border p-3">
+ <div className="col-span-3">
+ <div className="flex items-center justify-between border-b border-separator py-3">
  <div className="flex items-center gap-1.5">
  <Clock className="size-4 text-muted-foreground" />
  <span className="text-[11px] uppercase tracking-wider text-muted-foreground">Recent Activity</span>
@@ -300,9 +300,9 @@ export function OverviewTab({ app, onNavigate }: { app: DemoApp; onNavigate?: (t
  <ArrowRight className="size-3" />
  </button>
  </div>
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  {logEntries.slice(0, 5).map((entry, i) => (
- <motion.div key={entry.id} className="flex items-center gap-3 p-2.5 font-mono text-xs"
+ <motion.div key={entry.id} className="flex items-center gap-3 px-1.5 py-2.5 font-mono text-xs"
  initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.25, ease: "easeOut", delay: i * 0.04 }}
  >

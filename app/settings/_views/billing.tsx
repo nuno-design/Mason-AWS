@@ -88,7 +88,7 @@ export function BillingTab() {
             title="Invoices"
             description="Download past invoices for your records"
           >
-            <div className="-mx-4 -my-4 divide-y divide-border">
+            <div className="-mx-4 -my-4 divide-y divide-separator">
               {BILLING.invoices.map((inv) => (
                 <div
                   key={inv.id}

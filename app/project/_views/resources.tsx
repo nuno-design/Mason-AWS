@@ -493,7 +493,7 @@ function getInspectorRows(
 
 function InspectorTable({ rows }: { rows: InspectorRow[] }) {
  return (
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  {rows.map((row, idx) => {
  const Icon = row.icon
  return (
@@ -1709,15 +1709,15 @@ export function ResourcesTab({
  <h2 className="mb-3 text-base text-foreground">
  Primary Resources
  </h2>
- <div className="overflow-hidden rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
- <div className="divide-y divide-border">
+ <div>
+ <div className="divide-y divide-separator border-t border-separator">
  {resources.filter((r) => r.category === "primary").map((resource) => {
  const Icon = iconMap[resource.icon] ?? Database
  return (
  <button
  key={resource.id}
  type="button"
- className="group flex w-full cursor-pointer items-center gap-3 p-3.5 text-left transition-colors hover:bg-muted"
+ className="group flex w-full cursor-pointer items-center gap-3 px-2.5 py-3.5 text-left transition-colors hover:bg-muted"
  onClick={() => handleSelectResource(resource.id)}
  aria-label={`Inspect ${resource.name}`}
  >
@@ -1729,7 +1729,7 @@ export function ResourcesTab({
  <span className="text-xs text-muted-foreground">{resource.type}</span>
  </div>
  <span className="text-sm text-muted-foreground">{resource.spec}</span>
- <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+ <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
  </button>
  )
  })}
@@ -1741,15 +1741,15 @@ export function ResourcesTab({
  <h2 className="mb-3 text-base text-foreground">
  Supporting Infrastructure
  </h2>
- <div className="overflow-hidden rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
- <div className="divide-y divide-border">
+ <div>
+ <div className="divide-y divide-separator border-t border-separator">
  {resources.filter((r) => r.category === "secondary").map((resource) => {
  const Icon = iconMap[resource.icon] ?? Database
  return (
  <button
  key={resource.id}
  type="button"
- className="group flex w-full cursor-pointer items-center gap-3 p-3.5 text-left transition-colors hover:bg-muted"
+ className="group flex w-full cursor-pointer items-center gap-3 px-2.5 py-3.5 text-left transition-colors hover:bg-muted"
  onClick={() => handleSelectResource(resource.id)}
  aria-label={`Inspect ${resource.name}`}
  >
@@ -1761,7 +1761,7 @@ export function ResourcesTab({
  <span className="text-xs text-muted-foreground">{resource.type}</span>
  </div>
  <span className="text-sm text-muted-foreground">{resource.spec}</span>
- <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+ <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
  </button>
  )
  })}
@@ -1780,7 +1780,7 @@ export function ResourcesTab({
  animate={{ width: inspectorWidth, opacity: 1 }}
  exit={{ width: 0, opacity: 0 }}
  transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
- className="relative flex shrink-0 flex-col overflow-hidden border-l border-border"
+ className="relative flex shrink-0 flex-col overflow-hidden border-l border-separator"
  >
  <button
  aria-label="Resize panel"
@@ -1802,7 +1802,7 @@ export function ResourcesTab({
  const cfg = getResourceTypeConfig(selectedResource.type)
  const showConfigTabs = inspectorMode === "config" && cfg.tabs.length > 1
  return (
- <div className={cn("shrink-0", !showConfigTabs && "border-b border-border")}>
+ <div className={cn("shrink-0", !showConfigTabs && "border-b border-separator")}>
  <div className={cn("flex items-center justify-between px-4 pt-3", showConfigTabs ? "pb-2" : "pb-3")}>
  {inspectorMode === "detail" ? (
  <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -1881,7 +1881,7 @@ export function ResourcesTab({
 
  {inspectorMode === "detail" ? (
  <div ref={detailScrollRef} className="flex-1 overflow-y-auto">
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  {detailSections.map((section) => (
  <section
  key={section.key}
@@ -1981,7 +1981,7 @@ export function ResourcesTab({
  className="!max-w-[640px] flex w-full flex-col gap-0 bg-background"
  >
  {/* Header */}
- <header className="flex h-14 shrink-0 items-center justify-between border-b border-border px-5">
+ <header className="flex h-14 shrink-0 items-center justify-between border-b border-separator px-5">
  <div className="flex items-center gap-3">
  <div className="flex size-8 items-center justify-center rounded-md border border-border bg-secondary bg-clip-padding">
  <Rocket className="size-4 text-foreground" />
@@ -2141,7 +2141,7 @@ export function ResourcesTab({
  <X />
  </Button>
  </div>
- <div className="divide-y divide-border border-t border-border">
+ <div className="divide-y divide-separator border-t border-separator">
  {fields.map(({ field, from, to }) => {
  const delta = fieldCostDelta(resource, field, from, to)
  return (
@@ -2207,7 +2207,7 @@ export function ResourcesTab({
  </p>
  </section>
  </div>
- <dl className="space-y-2 border-t border-border pt-6 text-sm">
+ <dl className="space-y-2 border-t border-separator pt-6 text-sm">
  <div className="flex items-baseline justify-between">
  <dt className="text-muted-foreground">Deployment duration</dt>
  <dd className="tabular-nums">~{Math.max(1, Math.round((planAddCount * 1.5 + planModifyCount * 0.5) || 1))} min</dd>
@@ -2252,7 +2252,7 @@ export function ResourcesTab({
  </div>
 
  {/* Footer */}
- <footer className="flex h-14 shrink-0 items-center justify-between border-t border-border px-5">
+ <footer className="flex h-14 shrink-0 items-center justify-between border-t border-separator px-5">
  <div className="text-sm text-muted-foreground">
  {deployState === "deploying" ? (
  <span className="inline-flex items-center gap-2 text-foreground">

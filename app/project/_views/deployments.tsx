@@ -79,8 +79,8 @@ export function DeploymentsTab({
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.3, ease: "easeOut", delay: 0.1 }}
  >
- <div className="overflow-hidden rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
- <div className="divide-y divide-border">
+ <div>
+ <div className="divide-y divide-separator border-t border-separator">
  {deployments.map((dep) => {
  const config = statusConfig(dep.status)
  const isSelected = selectedId === dep.id
@@ -88,7 +88,7 @@ export function DeploymentsTab({
  return (
  <button
  key={dep.id}
- className={`flex w-full cursor-pointer items-center gap-4 p-3.5 text-left transition-colors ${
+ className={`flex w-full cursor-pointer items-center gap-4 px-2.5 py-3.5 text-left transition-colors ${
  isSelected ? "bg-muted" : "hover:bg-muted"
  }`}
  onClick={() => setSelectedId(isSelected ? null : dep.id)}
@@ -111,7 +111,7 @@ export function DeploymentsTab({
  {config.label}
  </Badge>
  </div>
- <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+ <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
  </button>
  )
  })}
@@ -129,7 +129,7 @@ export function DeploymentsTab({
  animate={{ width: panelWidth, opacity: 1 }}
  exit={{ width: 0, opacity: 0 }}
  transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
- className="sticky top-0 h-full shrink-0 overflow-hidden border-l border-border bg-background"
+ className="sticky top-0 h-full shrink-0 overflow-hidden border-l border-separator bg-background"
  >
  <button
  aria-label="Resize panel"
@@ -185,7 +185,7 @@ export function DeploymentsTab({
  <div className="flex-1 overflow-y-auto px-4 pb-4">
  <p className="text-sm leading-relaxed text-foreground">{selected.commitMessage}</p>
 
- <div className="mt-5 divide-y divide-border">
+ <div className="mt-5 divide-y divide-separator">
  {[
  { icon: Clock, label: "Duration", value: selected.duration },
  { icon: User, label: "Trigger", value: selected.trigger },

@@ -35,8 +35,8 @@ export default function OrgPage() {
  <h1 className="text-xl font-normal tracking-tight">Organization</h1>
  </div>
 
- <div className="rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
- <div className="flex items-center justify-between gap-4 border-b border-border p-4">
+ <div>
+ <div className="flex items-center justify-between gap-4 border-b border-separator p-4">
  <div className="flex items-center gap-3">
  <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-card bg-clip-padding">
  <Building2 className="size-4 text-primary" />
@@ -53,7 +53,7 @@ export default function OrgPage() {
  Link more accounts
  </Button>
  </div>
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  {AWS_ORG.accounts.map((acc) => {
  const isConnected = acc.status === "connected"
  return (
@@ -112,7 +112,7 @@ export default function OrgPage() {
  })}
  </div>
  {AWS_ORG.scpEnabled && (
- <p className="border-t border-border p-3 text-xs text-muted-foreground">
+ <p className="border-t border-separator p-3 text-xs text-muted-foreground">
  Service Control Policies are enforced from the management account — Mason actions respect SCP boundaries.
  </p>
  )}

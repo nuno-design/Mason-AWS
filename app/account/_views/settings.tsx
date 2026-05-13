@@ -316,7 +316,7 @@ export function SettingsTab() {
  </div>
  </Field>
  <Field label="Per-app budgets" stacked>
- <div className="-mx-4 divide-y divide-border border-y border-border">
+ <div className="-mx-4 divide-y divide-separator border-y border-separator">
  {ACCOUNT_SETTINGS.budgets.perApp.map((b) => {
  const app = apps.find((a) => a.id === b.appId)
  if (!app) return null
@@ -386,7 +386,7 @@ function TeamAccessSection() {
  </Button>
  }
  >
- <div className="-mx-4 -my-4 divide-y divide-border">
+ <div className="-mx-4 -my-4 divide-y divide-separator">
  {members.map((u) => {
  const role = ROLE_DEFS.find((r) => r.id === u.role)!
  const isLastOwner = u.role === "owner" && ownerCount === 1

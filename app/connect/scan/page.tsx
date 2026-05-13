@@ -273,7 +273,7 @@ export default function ConnectScanPage() {
  key={app.id}
  className={
  i !== MOCK_DISCOVERED_APPS.length - 1
- ? "border-b border-border"
+ ? "border-b border-separator"
  : ""
  }
  >
@@ -453,7 +453,7 @@ function CollapsibleCard({
  <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" />
  </span>
  </CollapsibleTrigger>
- <CollapsibleContent className="border-t border-border px-4 py-3">
+ <CollapsibleContent className="border-t border-separator px-4 py-3">
  {children}
  </CollapsibleContent>
  </Collapsible>
@@ -467,7 +467,7 @@ function FindingsList({ findings }: { findings: Finding[] }) {
  <div
  key={f.id}
  className={`flex flex-col gap-0.5 py-3 ${
- i !== findings.length - 1 ? "border-b border-border" : ""
+ i !== findings.length - 1 ? "border-b border-separator" : ""
  }`}
  >
  <span className="text-sm">{f.title}</span>

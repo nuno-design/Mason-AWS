@@ -66,8 +66,8 @@ export function AppsTab() {
  >
  <PageHeader title="Apps" count={apps.length} />
 
- <div className="overflow-hidden rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
- <div className="grid grid-cols-[1.4fr_0.7fr_0.7fr_0.7fr_0.5fr_auto] items-center gap-4 border-b border-border p-2.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+ <div>
+ <div className="grid grid-cols-[1.4fr_0.7fr_0.7fr_0.7fr_0.5fr_auto] items-center gap-4 border-b border-separator p-2.5 text-[11px] uppercase tracking-wider text-muted-foreground">
  <span>App</span>
  <SortHeader label="Resources" sorted={sortKey === "resources"} dir={sortDir} onClick={() => toggleSort("resources")} className="justify-end" />
  <SortHeader label="Monthly cost" sorted={sortKey === "cost"} dir={sortDir} onClick={() => toggleSort("cost")} className="justify-end" />
@@ -75,13 +75,13 @@ export function AppsTab() {
  <span>Last deploy</span>
  <span className="text-right">View</span>
  </div>
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  {rows.map((row, i) => {
  return (
  <motion.button
  key={row.app.id}
  onClick={() => router.push(`/project?app=${row.app.id}`)}
- className="group grid w-full grid-cols-[1.4fr_0.7fr_0.7fr_0.7fr_0.5fr_auto] items-center gap-4 p-3 text-left text-sm transition-colors hover:bg-muted/30"
+ className="group grid w-full grid-cols-[1.4fr_0.7fr_0.7fr_0.7fr_0.5fr_auto] items-center gap-4 px-2 py-3 text-left text-sm transition-colors hover:bg-muted/30"
  initial={{ opacity: 0, y: 4 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.25, ease: "easeOut", delay: i * 0.04 }}
@@ -111,7 +111,7 @@ export function AppsTab() {
  )}
  </div>
  <span className="text-sm text-muted-foreground">{lastDeployByApp[row.app.id] ?? "—"}</span>
- <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+ <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
  </motion.button>
  )
  })}

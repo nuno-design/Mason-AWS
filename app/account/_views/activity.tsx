@@ -105,20 +105,20 @@ export function ActivityTab() {
           }
         />
 
-        <div className="overflow-hidden rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
+        <div>
           {filtered.length === 0 ? (
             <div className="p-10 text-center text-sm text-muted-foreground">
               No events match these filters.
             </div>
           ) : (
-            <div className="divide-y divide-border">
+            <div className="divide-y divide-separator border-t border-separator">
               {filtered.map((e, i) => {
                 const meta = EVENT_META[e.type]
                 const Icon = meta.icon
                 return (
                   <motion.div
                     key={e.id}
-                    className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-3 p-4 text-sm"
+                    className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-3 px-3 py-4 text-sm"
                     initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.2, ease: "easeOut", delay: Math.min(i, 12) * 0.02 }}

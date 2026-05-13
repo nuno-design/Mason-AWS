@@ -30,7 +30,7 @@ function InlineTabs<T extends string>({
   return (
     <div
       className={cn(
-        "relative inline-flex min-w-full items-center gap-1 border-b border-border",
+        "relative inline-flex min-w-full items-center gap-1 border-b border-separator",
         className,
       )}
     >

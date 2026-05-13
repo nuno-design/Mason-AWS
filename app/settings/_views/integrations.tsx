@@ -47,7 +47,7 @@ export function IntegrationsTab() {
           title="Available integrations"
           description={`${connectedCount} of ${list.length} connected`}
         >
-          <div className="-mx-4 -my-4 divide-y divide-border">
+          <div className="-mx-4 -my-4 divide-y divide-separator">
             {list.map((integration) => {
               const isConnected = integration.status === "connected"
               return (

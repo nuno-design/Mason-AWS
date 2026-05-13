@@ -72,7 +72,7 @@ export function SecurityTab() {
               </Button>
             }
           >
-            <div className="-mx-4 -my-4 divide-y divide-border">
+            <div className="-mx-4 -my-4 divide-y divide-separator">
               {sessions.map((s) => (
                 <div
                   key={s.id}

@@ -168,7 +168,7 @@ export function SettingsTab({ app }: { app: DemoApp }) {
  </Button>
  }
  >
- <div className="-my-3 divide-y divide-border">
+ <div className="-my-3 divide-y divide-separator">
  {teamMembers.map((m) => {
  const roleDef = ROLE_DEFS.find((r) => r.id === m.role)!
  const isLastOwner = m.role === "owner" && ownerCount === 1

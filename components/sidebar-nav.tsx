@@ -23,7 +23,7 @@ export function SidebarNav<K extends string>({
  return (
  <nav
  data-slot="sidebar"
- className="flex w-52 shrink-0 flex-col gap-0.5 border-r border-border p-3"
+ className="flex w-52 shrink-0 flex-col gap-0.5 border-r border-separator p-3"
  >
  {items.map((item) => {
  const isActive = activeKey === item.key

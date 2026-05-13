@@ -44,7 +44,7 @@ export default function DesignLabPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-separator bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-6 py-3">
           <div className="flex items-center gap-3">
             <span className="rounded-sm border border-border bg-card px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -144,7 +144,7 @@ export default function DesignLabPage() {
         })}
       </main>
 
-      <footer className="border-t border-border">
+      <footer className="border-t border-separator">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 py-6 text-sm text-muted-foreground">
           <span className="font-mono">design-lab · demo · v1</span>
           <span>Click Add Feedback (↘) to leave pinned comments.</span>

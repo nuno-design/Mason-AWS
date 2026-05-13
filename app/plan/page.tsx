@@ -415,7 +415,7 @@ function PlanContent() {
  animate={{ width: panelWidth, opacity: 1 }}
  exit={{ width: 0, opacity: 0 }}
  transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
- className="sticky top-0 h-full shrink-0 overflow-hidden border-l border-border bg-background"
+ className="sticky top-0 h-full shrink-0 overflow-hidden border-l border-separator bg-background"
  >
  <button
  aria-label="Resize config panel"

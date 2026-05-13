@@ -103,7 +103,7 @@ export function CostTab() {
 
  {/* Spend chart */}
  <div className="mb-3 rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
- <div className="flex items-center justify-between border-b border-border p-3">
+ <div className="flex items-center justify-between border-b border-separator py-3">
  <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
  Spend over time · last 90 days + 30d forecast
  </span>
@@ -134,11 +134,11 @@ export function CostTab() {
  <div className="grid grid-cols-2 gap-3">
  {/* By app */}
  <Card title="By app" subtitle={`${apps.length} apps`}>
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  {sortedApps.map((app) => {
  const pct = (app.monthlyCost / totalSpend) * 100
  return (
- <div key={app.id} className="p-3">
+ <div key={app.id} className="px-2 py-3">
  <div className="flex items-center justify-between text-sm">
  <span>{app.name}</span>
  <span className="text-sm tabular-nums">${app.monthlyCost.toLocaleString()}</span>
@@ -154,11 +154,11 @@ export function CostTab() {
 
  {/* By service */}
  <Card title="By category" subtitle={`${COST_BY_SERVICE.length} categories`}>
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  {COST_BY_SERVICE.map((s) => {
  const Icon = serviceIconMap[s.icon] ?? Boxes
  return (
- <div key={s.service} className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-3 p-2.5 text-sm">
+ <div key={s.service} className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-3 px-1.5 py-2.5 text-sm">
  <Icon className="size-4 text-muted-foreground" />
  <span>{s.service}</span>
  <span className="text-sm tabular-nums text-muted-foreground">{s.share}%</span>
@@ -173,11 +173,11 @@ export function CostTab() {
  {/* By region */}
  <div className="mt-3">
  <Card title="By region" subtitle={`${COST_BY_REGION.length} regions`}>
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  {COST_BY_REGION.map((r) => {
  const pct = (r.spend / totalRegionSpend) * 100
  return (
- <div key={r.region} className="grid grid-cols-[1fr_2fr_auto_auto] items-center gap-4 p-3 text-sm">
+ <div key={r.region} className="grid grid-cols-[1fr_2fr_auto_auto] items-center gap-4 px-2 py-3 text-sm">
  <span className="font-mono text-xs">{r.region}</span>
  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
  <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
@@ -203,9 +203,9 @@ export function CostTab() {
  </Button>
  }
  >
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  {ORPHANS.filter((o) => o.monthlyCost > 0).map((o) => (
- <div key={o.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-4 p-2.5 text-sm">
+ <div key={o.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-4 px-1.5 py-2.5 text-sm">
  <span>{o.label}</span>
  <span className="text-sm tabular-nums text-muted-foreground">{o.count}</span>
  <span className="text-sm tabular-nums">${o.monthlyCost}/mo</span>
@@ -254,9 +254,9 @@ export function CostTab() {
  {/* Savings recommendations */}
  <div className="mt-3">
  <Card title="Savings recommendations" subtitle={`${MOCK_COST_FINDINGS.length} open`}>
- <div className="divide-y divide-border">
+ <div className="divide-y divide-separator">
  {MOCK_COST_FINDINGS.map((f) => (
- <div key={f.id} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 p-3 text-sm">
+ <div key={f.id} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-2 py-3 text-sm">
  <Sparkles className="size-4 text-muted-foreground" />
  <div className="min-w-0">
  <p className="truncate text-sm">{f.title}</p>
@@ -319,8 +319,8 @@ function Card({
  children: React.ReactNode
 }) {
  return (
- <div className="rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
- <div className="flex items-center justify-between border-b border-border p-3">
+ <div>
+ <div className="flex items-center justify-between border-b border-separator py-3">
  <div className="flex items-center gap-2">
  <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{title}</span>
  {subtitle && <span className="text-sm text-muted-foreground">· {subtitle}</span>}

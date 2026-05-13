@@ -15,7 +15,7 @@ export function Section({
 }) {
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
-      <div className="flex items-center justify-between gap-4 border-b border-border p-4">
+      <div className="flex items-center justify-between gap-4 border-b border-separator p-4">
         <div className="flex items-center gap-3">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-card bg-clip-padding">
             <Icon className="size-4 text-primary" />

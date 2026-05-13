@@ -29,7 +29,7 @@ export function FilterPopover({
  <PopoverContent align="end" className="w-72 gap-0 p-0">
  {children}
  {activeCount > 0 && (
- <div className="border-t border-border p-2">
+ <div className="border-t border-separator p-2">
  <Button
  variant="ghost"
  size="sm"
@@ -47,7 +47,7 @@ export function FilterPopover({
 
 export function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
  return (
- <div className="border-b border-border p-2 last:border-b-0">
+ <div className="border-b border-separator p-2 last:border-b-0">
  <div className="mb-1 px-1 text-[11px] uppercase tracking-wider text-muted-foreground">
  {label}
  </div>

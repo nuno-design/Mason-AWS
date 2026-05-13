@@ -46,7 +46,7 @@ export function CloudTab() {
             </Button>
           }
         >
-          <div className="-mx-4 -my-4 divide-y divide-border">
+          <div className="-mx-4 -my-4 divide-y divide-separator">
             {AWS_ORG.accounts.map((acc) => {
               const isConnected = acc.status === "connected"
               return (

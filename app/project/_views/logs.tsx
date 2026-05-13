@@ -113,7 +113,7 @@ export function LogsTab({ app }: { app: DemoApp }) {
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.3, ease: "easeOut", delay: 0.1 }}
  >
- <div className="rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
+ <div className="border-t border-separator">
  <div className="font-mono text-xs">
  {filtered.map((entry, i) => (
  <motion.div key={entry.id} className="flex items-baseline gap-3 p-2 hover:bg-muted"

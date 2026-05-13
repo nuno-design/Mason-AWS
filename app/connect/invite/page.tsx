@@ -230,7 +230,7 @@ function InviteRow({
  return (
  <div
  className={`group flex items-center gap-3 py-3 ${
- divider ? "border-b border-border" : ""
+ divider ? "border-b border-separator" : ""
  }`}
  >
  <Avatar size="lg">{initial}</Avatar>

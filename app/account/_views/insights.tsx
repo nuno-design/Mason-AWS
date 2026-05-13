@@ -181,8 +181,8 @@ export function InsightsTab() {
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.3, ease: "easeOut", delay: 0.1 }}
  >
- <div className="overflow-hidden rounded-lg border border-border bg-card bg-clip-padding shadow-sm">
- <div className="divide-y divide-border">
+ <div>
+ <div className="divide-y divide-separator border-t border-separator">
  {filtered.map((ins, i) => {
  const meta = CAT_META[ins.category]
  const Icon = meta.icon
@@ -190,7 +190,7 @@ export function InsightsTab() {
  return (
  <motion.div
  key={ins.id}
- className={`flex items-center gap-4 p-3.5 ${isResolved ? "opacity-50" : ""}`}
+ className={`flex items-center gap-4 px-2.5 py-3.5 ${isResolved ? "opacity-50" : ""}`}
  initial={{ opacity: 0, y: 4 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.25, ease: "easeOut", delay: Math.min(i, 12) * 0.04 }}
